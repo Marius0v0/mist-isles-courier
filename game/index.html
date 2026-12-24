@@ -16,33 +16,36 @@
     padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
   }
   #app {
-    height: 100dvh; max-width: 1180px; margin: 0 auto;
+    /* 100svh 固定小视口高度：微信/浏览器工具栏伸缩不再改变布局高度，
+       画布不会跟着“切换分辨率”；不支持 svh 的旧浏览器回退 100vh */
+    height: 100vh; height: 100svh; max-width: 1080px; margin: 0 auto;
     display: flex; flex-direction: column; gap: 8px;
     padding: 10px 10px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
   }
   /* ---------- HUD ---------- */
-  header { display: flex; gap: 8px; flex: none; }
+  header { display: flex; gap: 8px; flex: none; height: 132px; }
   .card {
     background: linear-gradient(160deg, rgba(10,64,74,.92), rgba(7,44,54,.94));
     border: 1px solid rgba(127,216,196,.35); border-radius: 18px;
     box-shadow: 0 10px 28px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
   }
-  #taskCard { flex: 0 1 580px; min-width: 0; padding: 10px 14px 11px; }
+  #taskCard { flex: 1 1 auto; min-width: 0; padding: 8px 14px 9px; overflow: hidden; }
   .taskTop { display: flex; align-items: center; gap: 10px; }
-  .gameTitle { font-size: 21px; font-weight: 800; letter-spacing: .14em; white-space: nowrap; }
+  .gameTitle { font-size: 19px; font-weight: 800; letter-spacing: .14em; white-space: nowrap; }
   .gameTitle small { display: block; font-size: 9px; font-weight: 600; letter-spacing: .32em; color: #8fd8c4; margin-top: 1px; }
   #taskPill {
     margin-left: auto; flex: none; background: linear-gradient(180deg,#ff9a3d,#f2761b);
     color: #fff; font-weight: 800; font-size: 14px; padding: 6px 14px; border-radius: 999px;
     box-shadow: 0 4px 14px rgba(242,118,27,.45);
   }
-  #taskName { font-size: 19px; font-weight: 800; color: #ffd9a8; margin-top: 6px; }
-  #taskDesc { font-size: 13.5px; line-height: 1.45; color: #cfe9e0; margin-top: 2px; }
-  #taskMeta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; font-size: 12px; }
+  #taskName { font-size: 17px; font-weight: 800; color: #ffd9a8; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #taskDesc { font-size: 12.5px; line-height: 1.4; color: #cfe9e0; margin-top: 2px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #taskMeta { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: 6px; font-size: 12px; overflow: hidden; }
   .chip { background: rgba(127,216,196,.14); border: 1px solid rgba(127,216,196,.3); color: #a9e6d2; border-radius: 999px; padding: 3px 10px; font-weight: 700; white-space: nowrap; }
   .chip b { color: #ffb066; }
-  #mapCard { flex: none; margin-left: auto; width: 205px; padding: 8px 10px 9px; display: flex; flex-direction: column; }
-  .mapTop { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 800; letter-spacing: .08em; }
+  #mapCard { flex: none; margin-left: auto; width: 190px; padding: 7px 10px 8px; display: flex; flex-direction: column; overflow: hidden; }
+  .mapTop { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 800; letter-spacing: .08em; white-space: nowrap; }
   .mapTop span:last-child { color: #ffb066; font-size: 12px; }
   #minimap { width: 100%; flex: 1; min-height: 0; display: block; margin-top: 5px; border-radius: 10px; }
   /* ---------- Stage ---------- */
@@ -50,18 +53,23 @@
     position: relative; flex: 1 1 auto; min-height: 0; border-radius: 22px; overflow: hidden;
     border: 1px solid rgba(127,216,196,.4);
     box-shadow: 0 18px 44px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.05);
-    background: #0e6e7e; touch-action: none;
+    background: radial-gradient(90% 90% at 50% 42%, #0e6e7e 0%, #0a5568 55%, #07303c 100%);
+    touch-action: none;
   }
-  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  /* 画布固定逻辑分辨率 720x900：CSS 宽高由 JS 按 4:5 严格等比写入并居中，
+     绝不用 100% 宽 + 固定高去拉伸；多余空间是舞台留边，不是变形 */
+  #game { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    display: block; touch-action: none; border-radius: 18px;
+    box-shadow: 0 16px 44px rgba(0,0,0,.5), 0 0 0 1px rgba(127,216,196,.35); }
   #toast {
-    position: absolute; z-index: 7; top: 12px; left: 50%; transform: translate(-50%,-8px);
+    position: absolute; z-index: 7; top: calc(50% - var(--ch, 600px) / 2 + 12px); left: 50%; transform: translate(-50%,-8px);
     background: rgba(6,40,50,.88); border: 1px solid rgba(255,176,102,.55); color: #ffe3c2;
     font-size: 14px; font-weight: 700; padding: 8px 16px; border-radius: 999px;
-    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; white-space: nowrap; max-width: 94%;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; white-space: normal; text-align: center; max-width: min(94%, calc(var(--cw, 720px) * 0.94));
   }
   #toast.show { opacity: 1; transform: translate(-50%,0); }
   #warnBanner {
-    position:absolute; z-index:10; top:56px; left:50%; transform:translate(-50%,-10px) scale(.96);
+    position:absolute; z-index:10; top:calc(50% - var(--ch, 600px) / 2 + 56px); left:50%; transform:translate(-50%,-10px) scale(.96);
     background:linear-gradient(180deg,rgba(190,30,24,.96),rgba(140,18,16,.96));
     border:2px solid #ffd166; color:#fff; font-size:17px; font-weight:900; letter-spacing:.06em;
     padding:10px 22px; border-radius:14px; opacity:0; pointer-events:none; text-align:center;
@@ -75,13 +83,16 @@
   #dmgFlash.show { opacity:1; transition:none; }
   #dmgFlash { transition:opacity .5s; }
   /* 暗角 + 暖光：通透锐利，不糊画面 */
-  #vignette { position:absolute; inset:0; pointer-events:none; z-index:3;
+  #vignette { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:var(--cw, 100%); height:var(--ch, 100%); border-radius:18px; pointer-events:none; z-index:3;
     background:
       radial-gradient(120% 90% at 50% 38%, transparent 55%, rgba(3,28,38,.38) 100%),
       radial-gradient(60% 34% at 50% 0%, rgba(255,190,110,.14), transparent 70%);
   }
   /* ---------- 首屏封面 ---------- */
-  #cover { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column;
+  #cover { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:var(--cw, 100%); height:var(--ch, 100%); border-radius:18px; overflow:hidden;
+    z-index:5; display:flex; flex-direction:column;
     align-items:flex-start; justify-content:flex-end; text-align:left; padding:22px 30px 24px;
     background:linear-gradient(180deg, rgba(4,38,50,.30) 0%, transparent 34%, transparent 52%, rgba(4,34,46,.72) 100%);
     transition:opacity .45s; }
@@ -203,15 +214,22 @@
     50% { box-shadow: 0 10px 24px rgba(242,118,27,.6), 0 0 0 12px rgba(255,154,61,0); }
   }
   @media (max-width: 640px) {
-    #app { gap: 7px; padding: 8px 8px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
-    .gameTitle { font-size: 16px; letter-spacing: .06em; }
+    #app { gap: 6px; padding: 7px 7px calc(7px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    header { height: 110px; gap: 6px; }
+    #taskCard { padding: 7px 10px 7px; }
+    #taskMeta { gap: 4px; font-size: 11px; margin-top: 5px; }
+    .chip { padding: 2px 7px; }
+    footer { min-height: 96px; }
+    .gameTitle { font-size: 15px; letter-spacing: .04em; }
+    #zoneChip { display: none; }
     .gameTitle small { display: none; }
-    #taskPill { font-size: 11.5px; padding: 4px 8px; white-space: nowrap; }
+    #taskPill { font-size: 10.5px; padding: 3px 7px; white-space: nowrap; }
     .taskTop { gap: 6px; }
-    #taskName { font-size: 17px; margin-top: 4px; }
-    #taskDesc { font-size: 12.5px; }
-    #mapCard { width: 126px; margin-left: 0; padding: 7px 8px 8px; }
-    .mapTop { font-size: 12px; }
+    #taskName { font-size: 15px; margin-top: 3px; }
+    #taskDesc { font-size: 11.5px; line-height: 1.35; }
+    #mapCard { width: 100px; margin-left: 0; padding: 6px 7px 7px; }
+    .mapTop { font-size: 11px; letter-spacing: .02em; }
+    .mapTop span:last-child { font-size: 10.5px; }
     #joy { width: 104px; height: 104px; }
     #knob { width: 48px; height: 48px; }
     #btnCol { width: 114px; }
@@ -234,13 +252,21 @@
     #stats { overflow: hidden; }
     .miniBtns { flex-wrap: wrap; gap: 6px; }
     .miniBtns button { padding: 0 9px; font-size: 12px; min-height: 34px; }
-    #joy { width: 96px; height: 96px; }
-    #btnCol { width: 108px; }
-    footer { gap: 8px; }
+    #joy { width: 88px; height: 88px; }
+    #knob { width: 44px; height: 44px; }
+    #btnCol { width: 104px; gap: 7px; }
+    #eBtn { height: 52px; min-height: 52px; font-size: 15px; }
+    #runBtn { height: 37px; min-height: 37px; font-size: 13.5px; }
+    #hint { display: none; }
+    #progressWrap { margin: 6px 4px 5px; }
+    .miniBtns { margin-top: 5px; }
+    .miniBtns { gap: 5px; }
+    .miniBtns button { min-height: 30px; font-size: 11px; padding: 0 7px; }
+    footer { gap: 7px; }
   }
   #cycleWrap { height:5px; border-radius:99px; background:rgba(127,216,196,.2); margin-top:5px; overflow:hidden; flex:none; }
   #cycleBar { height:100%; width:4%; border-radius:99px; background:linear-gradient(90deg,#ffd166,#ff8a3d,#7fd8e8); }
-  #dialog { position:absolute; z-index:8; left:50%; bottom:14px; transform:translate(-50%,10px); width:min(520px,92%);
+  #dialog { position:absolute; z-index:8; left:50%; bottom:calc(50% - var(--ch, 600px) / 2 + 14px); transform:translate(-50%,10px); width:min(520px, calc(var(--cw, 720px) * 0.92));
     max-height:42%; overflow:hidden; contain:layout paint;
     background:rgba(6,40,50,.93); border:1px solid rgba(255,176,102,.6); border-radius:16px; padding:10px 16px 11px;
     opacity:0; pointer-events:none; transition:opacity .25s,transform .25s; box-shadow:0 14px 34px rgba(0,0,0,.45); }
@@ -391,7 +417,8 @@ REEFS.forEach(function(rf){ rf.x=X(rf.x); rf.y=X(rf.y); rf.r=Math.round(rf.r*1.1
 REEFS.push({x:1600,y:2620,r:38},{x:1960,y:2820,r:42},{x:1767,y:2980,r:34},
            {x:2830,y:900,r:36},{x:3080,y:1220,r:40},{x:2620,y:1280,r:32});
 /* 岛屿放大 + 新增岛屿 */
-ISLANDS.forEach(function(isl){ isl.x=X(isl.x); isl.y=X(isl.y); isl.rx=Math.round(isl.rx*1.3); isl.ry=Math.round(isl.ry*1.3); });
+ISLANDS.forEach(function(isl){ isl.x=X(isl.x); isl.y=X(isl.y);
+  var r=Math.round((isl.rx+isl.ry)/2*1.3); isl.rx=r; isl.ry=r; }); /* 正圆岛屿 */
 POST_OFFICE.x=X(POST_OFFICE.x); POST_OFFICE.y=X(POST_OFFICE.y);
 ISLANDS.push(
   { x:430,  y:330,  rx:300, ry:230, name:"北港岛",   grass:"#5cb877", grass2:"#439e5e" },
@@ -402,6 +429,7 @@ ISLANDS.push(
   { x:1520, y:880,  rx:175, ry:135, name:"雾桥西屿", grass:"#63bd6d", grass2:"#47a35c" },
   { x:2050, y:880,  rx:175, ry:135, name:"雾桥东屿", grass:"#5cb877", grass2:"#439e5e" }
 );
+ISLANDS.forEach(function(isl){ var r=Math.round((isl.rx+isl.ry)/2); isl.rx=r; isl.ry=r; });
 var BRIDGE = { x1:1400, x2:2150, y:880, half:34 }; /* 雾桥：桥面加宽、两端深插入西/东屿，步行可走通；小艇可从桥下穿过 */
 /* 码头：画出来的木栈道必须能走上去（此前只画不算陆地，导致走不到小艇边） */
 var DOCKS = [
@@ -832,36 +860,49 @@ window.addEventListener("beforeunload", function(){ saveGame(false); });
 var $ = function(id){ return document.getElementById(id); };
 var stageEl=$("stage"), canvas=$("game"), ctx=canvas.getContext("2d");
 var mini=$("minimap"), mctx=mini.getContext("2d");
-var view = { w: 800, h: 600, scale: 1, camX: 0, camY: 0, cw: 0, ch: 0 };
+/* 固定逻辑分辨率：永远 720x900（4:5）。窗口/工具栏变化只等比缩放 CSS 尺寸，
+   逻辑宽高、视野、缩放比永不切换；横纵同一系数，圆永远是正圆 */
+var LOGICAL_W = 720, LOGICAL_H = 900;
+var view = { w: LOGICAL_W, h: LOGICAL_H, scale: 1, camX: 0, camY: 0,
+             cw: LOGICAL_W, ch: LOGICAL_H, cssW: 0, cssH: 0, mw: 0, mh: 0 };
+var resizeQueued = false;
 function resize(){
   var r = stageEl.getBoundingClientRect();
   var mr = mini.getBoundingClientRect();
-  var cw = Math.max(50, r.width), ch = Math.max(50, r.height);
-  var mw = Math.max(50, mr.width), mh = Math.max(40, mr.height);
-  /* 尺寸没变就不重置画布，避免无谓清屏；变了必须同步 backing store，
-     否则 CSS 把旧画面拉伸/压扁到新盒子（手机版靠近支线时变扁的根源） */
-  if (Math.abs(cw-view.cw)<0.5 && Math.abs(ch-view.ch)<0.5 &&
-      Math.abs(mw-(view.mw||0))<0.5 && Math.abs(mh-(view.mh||0))<0.5 && canvas.width>50) return;
+  var availW = Math.max(50, r.width), availH = Math.max(50, r.height);
+  /* contain 等比适配：取宽高两个系数中较小者，CSS 宽高严格 4:5 */
+  var fit = Math.min(availW / LOGICAL_W, availH / LOGICAL_H);
+  var cssW = Math.max(50, Math.floor(LOGICAL_W * fit));
+  var cssH = Math.round(cssW * LOGICAL_H / LOGICAL_W);
+  var mw = Math.max(50, Math.round(mr.width)), mh = Math.max(40, Math.round(mr.height));
+  if (Math.abs(cssW - view.cssW) < 1 && Math.abs(cssH - view.cssH) < 1 &&
+      Math.abs(mw - view.mw) < 1 && Math.abs(mh - view.mh) < 1 && canvas.width > 50) return;
+  view.cssW = cssW; view.cssH = cssH; view.mw = mw; view.mh = mh;
+  canvas.style.width = cssW + "px";
+  canvas.style.height = cssH + "px";
+  stageEl.style.setProperty("--cw", cssW + "px");
+  stageEl.style.setProperty("--ch", cssH + "px");
+  /* backing store 与逻辑分辨率同比例，横纵共用同一变换系数 k */
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
-  view.cw = cw; view.ch = ch; view.mw = mw; view.mh = mh;
-  canvas.width = Math.round(cw*dpr); canvas.height = Math.round(ch*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  mini.width = Math.round(mw*dpr); mini.height = Math.round(mh*dpr);
-  mctx.setTransform(dpr,0,0,dpr,0,0);
-  /* 竖屏看得更远，保证首屏同框：地图+角色+小艇+邮局+箭头+目标标记。
-     横纵同一 scale（等比），view.h 随真实高度走，画面永不拉伸变形 */
-  view.w = cw < ch ? 720 : 1050;
-  view.scale = cw / view.w;
-  view.h = ch / view.scale;
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(canvas.width * LOGICAL_H / LOGICAL_W);
+  var k = canvas.width / LOGICAL_W;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  mini.width = Math.round(mw * dpr); mini.height = Math.round(mh * dpr);
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-window.addEventListener("resize", resize);
-window.addEventListener("orientationchange", function(){ setTimeout(resize, 60); });
-if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
-/* 舞台盒子任何变化（HUD 换行、手机浏览器栏伸缩等）都立刻同步画布等比缩放 */
+function queueResize(){
+  if (resizeQueued) return;
+  resizeQueued = true;
+  requestAnimationFrame(function(){ resizeQueued = false; resize(); });
+}
+window.addEventListener("resize", queueResize);
+window.addEventListener("orientationchange", function(){ setTimeout(resize, 80); });
+/* 不监听 visualViewport：微信/浏览器工具栏伸缩不该触发画布重排与分辨率跳变。
+   ResizeObserver 只兜底舞台盒子真变化，且经 rAF 合并、<1px 忽略 */
 if (window.ResizeObserver){
-  var stageRO = new ResizeObserver(function(){ resize(); });
+  var stageRO = new ResizeObserver(queueResize);
   stageRO.observe(stageEl);
-  stageRO.observe($("mapCard"));
 }
 
 /* ================= 地形判定 ================= */
@@ -1550,34 +1591,34 @@ function drawGuideArrow(t){
   if (distW<58) return; /* 已贴近目标，交给 E 互动浮标 */
   var psx=(S.px-view.camX)*view.scale, psy=(S.py-view.camY)*view.scale;
   var ang=Math.atan2(target.y-S.py,target.x-S.px);
-  var bob=Math.sin(t*0.006)*5;
-  var ax=psx+Math.cos(ang)*(60+bob), ay=psy-14+Math.sin(ang)*(60+bob);
-  ax=Math.min(Math.max(ax,46),view.cw-46);
-  ay=Math.min(Math.max(ay,42),view.ch-58);
+  var bob=Math.sin(t*0.006)*9;
+  var ax=psx+Math.cos(ang)*(112+bob), ay=psy-26+Math.sin(ang)*(112+bob);
+  ax=Math.min(Math.max(ax,86),view.cw-86);
+  ay=Math.min(Math.max(ay,78),view.ch-108);
   var pulse=1+Math.sin(t*0.006)*0.09;
   ctx.save(); ctx.translate(ax,ay); ctx.rotate(ang); ctx.scale(pulse,pulse);
   ctx.shadowColor="rgba(120,40,0,.55)"; ctx.shadowBlur=12; ctx.shadowOffsetY=4;
   ctx.beginPath();
-  ctx.moveTo(30,0); ctx.lineTo(7,-19); ctx.lineTo(7,-9); ctx.lineTo(-22,-9);
-  ctx.lineTo(-22,9); ctx.lineTo(7,9); ctx.lineTo(7,19); ctx.closePath();
-  var ag=ctx.createLinearGradient(-22,0,30,0);
+  ctx.moveTo(56,0); ctx.lineTo(13,-36); ctx.lineTo(13,-17); ctx.lineTo(-41,-17);
+  ctx.lineTo(-41,17); ctx.lineTo(13,17); ctx.lineTo(13,36); ctx.closePath();
+  var ag=ctx.createLinearGradient(-41,0,56,0);
   ag.addColorStop(0,"#ff9a3d"); ag.addColorStop(1,"#f2761b");
   ctx.fillStyle=ag; ctx.fill();
   ctx.shadowBlur=0; ctx.shadowOffsetY=0;
-  ctx.strokeStyle="#fff"; ctx.lineWidth=3.5; ctx.lineJoin="round"; ctx.stroke();
+  ctx.strokeStyle="#fff"; ctx.lineWidth=6.5; ctx.lineJoin="round"; ctx.stroke();
   ctx.restore();
   /* 距离数字牌 */
   var label=target.kind+" "+Math.round(distW/10)+" 米";
   ctx.save();
-  ctx.font="800 13.5px 'PingFang SC','Microsoft YaHei',sans-serif";
+  ctx.font="800 25px 'PingFang SC','Microsoft YaHei',sans-serif";
   ctx.textAlign="center"; ctx.textBaseline="middle";
-  var w=ctx.measureText(label).width+20;
-  var lx=Math.min(Math.max(ax,w/2+6),view.cw-w/2-6);
-  var ly=Math.min(Math.max(ay+(Math.sin(ang)<-0.25?-40:38),20),view.ch-18);
+  var w=ctx.measureText(label).width+38;
+  var lx=Math.min(Math.max(ax,w/2+10),view.cw-w/2-10);
+  var ly=Math.min(Math.max(ay+(Math.sin(ang)<-0.25?-74:70),36),view.ch-34);
   ctx.shadowColor="rgba(0,30,40,.45)"; ctx.shadowBlur=8; ctx.shadowOffsetY=3;
-  rr(lx-w/2,ly-13,w,26,13,"rgba(6,44,54,.9)");
+  rr(lx-w/2,ly-24,w,48,24,"rgba(6,44,54,.9)");
   ctx.shadowBlur=0; ctx.shadowOffsetY=0;
-  ctx.strokeStyle="rgba(255,176,102,.85)"; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.strokeStyle="rgba(255,176,102,.85)"; ctx.lineWidth=3; ctx.stroke();
   ctx.fillStyle="#ffe3c2"; ctx.fillText(label,lx,ly+1);
   ctx.restore();
 }
@@ -1601,26 +1642,26 @@ function drawMist(t){
 function drawEdgeArrow(t){
   var target=nextTarget(); if(!target) return;
   var sx=(target.x-view.camX)*view.scale, sy=(target.y-view.camY)*view.scale;
-  var m=54;
+  var m=100;
   if (sx>m&&sx<view.cw-m&&sy>m&&sy<view.ch-m) return;
   var cx=Math.min(Math.max(sx,m),view.cw-m), cy=Math.min(Math.max(sy,m),view.ch-m);
   var ang=Math.atan2(sy-cy,sx-cx);
   if (Math.hypot(sx-cx,sy-cy)<4) ang=Math.atan2(target.y-S.py,target.x-S.px);
-  var bob=Math.sin(t*0.006)*3;
+  var bob=Math.sin(t*0.006)*6;
   ctx.save(); ctx.translate(cx+Math.cos(ang)*bob,cy+Math.sin(ang)*bob);
   ctx.shadowColor="rgba(0,30,40,.45)"; ctx.shadowBlur=10; ctx.shadowOffsetY=3;
-  ctx.beginPath(); ctx.arc(0,0,25,0,Math.PI*2); ctx.fillStyle="#f2761b"; ctx.fill();
-  ctx.shadowBlur=0; ctx.strokeStyle="#fff"; ctx.lineWidth=3; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,46,0,Math.PI*2); ctx.fillStyle="#f2761b"; ctx.fill();
+  ctx.shadowBlur=0; ctx.strokeStyle="#fff"; ctx.lineWidth=5.5; ctx.stroke();
   ctx.save(); ctx.rotate(ang);
-  ctx.beginPath(); ctx.moveTo(13,0); ctx.lineTo(-6,-9); ctx.lineTo(-2,0); ctx.lineTo(-6,9); ctx.closePath();
+  ctx.beginPath(); ctx.moveTo(24,0); ctx.lineTo(-11,-17); ctx.lineTo(-4,0); ctx.lineTo(-11,17); ctx.closePath();
   ctx.fillStyle="#fff"; ctx.fill(); ctx.restore();
-  ctx.font="800 13px 'PingFang SC','Microsoft YaHei',sans-serif";
+  ctx.font="800 24px 'PingFang SC','Microsoft YaHei',sans-serif";
   ctx.textAlign="center"; ctx.textBaseline="middle";
   var label=target.kind;
-  var w=ctx.measureText(label).width+18;
-  var lx=Math.min(Math.max(0,-cx+w/2+6),view.cw-cx-w/2-6);
-  rr(lx-w/2,30,w,24,12,"rgba(6,44,54,.88)");
-  ctx.fillStyle="#ffe3c2"; ctx.fillText(label,lx,43);
+  var w=ctx.measureText(label).width+34;
+  var lx=Math.min(Math.max(0,-cx+w/2+10),view.cw-cx-w/2-10);
+  rr(lx-w/2,56,w,44,22,"rgba(6,44,54,.88)");
+  ctx.fillStyle="#ffe3c2"; ctx.fillText(label,lx,79);
   ctx.restore();
 }
 
@@ -2058,14 +2099,14 @@ function drawSky(t){
   /* 太阳：白天到黄昏横移下沉（0-360 秒） */
   if (ct<360){
     var p=ct/360, sunX=view.cw*(0.12+0.66*p), sunY=view.ch*(0.34-0.24*Math.sin(p*Math.PI)+0.10*p*p);
-    var sunR=Math.min(76,Math.max(40,Math.min(view.cw,view.ch)*0.105))*(0.75+0.45*w[1]);
+    var sunR=62*(0.75+0.45*w[1]);
     ctx.save(); ctx.globalAlpha=Math.min(1,w[0]+w[1]+0.25);
     var sg=ctx.createRadialGradient(sunX,sunY,sunR*0.3,sunX,sunY,view.cw*0.55);
     sg.addColorStop(0,"rgba(255,196,110,"+(0.35+0.35*w[1])+")");
     sg.addColorStop(.4,"rgba(255,140,70,"+(0.12+0.24*w[1])+")");
     sg.addColorStop(1,"rgba(255,116,40,0)");
     ctx.fillStyle=sg; ctx.fillRect(0,0,view.cw,view.ch);
-    ctx.shadowColor="rgba(255,150,70,.85)"; ctx.shadowBlur=44;
+    ctx.shadowColor="rgba(255,150,70,.85)"; ctx.shadowBlur=70;
     var sd=ctx.createLinearGradient(0,sunY-sunR,0,sunY+sunR);
     sd.addColorStop(0,"#fff6d8"); sd.addColorStop(.5,w[1]>0.5?"#ffb347":"#ffe29a"); sd.addColorStop(1,"#ff7a35");
     ctx.beginPath(); ctx.arc(sunX,sunY,sunR,0,Math.PI*2); ctx.fillStyle=sd; ctx.fill();
@@ -2093,9 +2134,9 @@ function drawSky(t){
     clouds.forEach(function(c,ci){
       var cx2=((c[0]*view.cw + t*0.006*(1+ci%3)) % (view.cw*1.5)) - view.cw*0.25;
       ctx.fillStyle=c[3];
-      ctx.beginPath(); ctx.ellipse(cx2,c[1]*view.ch,c[2]*view.cw*0.5,9+ci%3*4,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx2,c[1]*view.ch,c[2]*view.cw*0.5,16+ci%3*7,0,0,Math.PI*2); ctx.fill();
       ctx.fillStyle="rgba(255,196,140,.32)";
-      ctx.beginPath(); ctx.ellipse(cx2,c[1]*view.ch-7,c[2]*view.cw*0.42,4.5,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx2,c[1]*view.ch-13,c[2]*view.cw*0.42,8,0,0,Math.PI*2); ctx.fill();
     });
     ctx.restore();
   }
@@ -2109,25 +2150,25 @@ function drawSky(t){
     ng.addColorStop(1,"rgba(2,8,22,.78)");
     ctx.fillStyle=ng; ctx.fillRect(0,0,view.cw,view.ch);
     var lx=(X(1510)-view.camX)*view.scale, ly=(X(300)-168-view.camY)*view.scale;
-    var lg2=ctx.createRadialGradient(lx,ly,4,lx,ly,S.lit?300:190);
+    var lg2=ctx.createRadialGradient(lx,ly,4,lx,ly,S.lit?420:270);
     lg2.addColorStop(0,"rgba(255,214,130,"+(S.lit?0.65:0.45)+")"); lg2.addColorStop(1,"rgba(255,214,130,0)");
-    ctx.fillStyle=lg2; ctx.beginPath(); ctx.arc(lx,ly,S.lit?300:190,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=lg2; ctx.beginPath(); ctx.arc(lx,ly,S.lit?420:270,0,Math.PI*2); ctx.fill();
     var sr=rng(98765);
     for (var si=0;si<100;si++){
       var stx=sr()*view.cw, sty=sr()*view.ch*0.7;
       ctx.globalAlpha=w[2]*(.25+.75*Math.abs(Math.sin(t*0.0016+si*2.7)));
       ctx.fillStyle="#eaf6ff";
-      ctx.beginPath(); ctx.arc(stx,sty,si%9===0?2.2:1.3,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(stx,sty,si%9===0?3.6:2.1,0,Math.PI*2); ctx.fill();
     }
     ctx.globalAlpha=w[2];
     var mp=(ct-350)/140;
     if (mp>=0 && mp<=1){
       var moonX=view.cw*(0.14+0.68*mp), moonY=view.ch*(0.30-0.20*Math.sin(mp*Math.PI));
-      var mg2=ctx.createRadialGradient(moonX,moonY,6,moonX,moonY,90);
+      var mg2=ctx.createRadialGradient(moonX,moonY,6,moonX,moonY,160);
       mg2.addColorStop(0,"rgba(220,238,255,.5)"); mg2.addColorStop(1,"rgba(220,238,255,0)");
-      ctx.fillStyle=mg2; ctx.beginPath(); ctx.arc(moonX,moonY,90,0,Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(moonX,moonY,21,0,Math.PI*2); ctx.fillStyle="#f4f8ff"; ctx.fill();
-      ctx.beginPath(); ctx.arc(moonX+9,moonY-5,18,0,Math.PI*2); ctx.fillStyle="rgba(8,32,58,.92)"; ctx.fill();
+      ctx.fillStyle=mg2; ctx.beginPath(); ctx.arc(moonX,moonY,160,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(moonX,moonY,37,0,Math.PI*2); ctx.fillStyle="#f4f8ff"; ctx.fill();
+      ctx.beginPath(); ctx.arc(moonX+16,moonY-9,32,0,Math.PI*2); ctx.fillStyle="rgba(8,32,58,.92)"; ctx.fill();
     }
     ctx.restore();
   }
@@ -2138,7 +2179,7 @@ function render(t){
   theme(); /* 更新昼夜权重/主题缓存 */
   view.camX=Math.min(Math.max(S.px-view.w/2,0),Math.max(0,WORLD.w-view.w));
   view.camY=Math.min(Math.max(S.py-view.h/2,0),Math.max(0,WORLD.h-view.h));
-  if (coverShown && view.cw<640){
+  if (coverShown){
     view.camX=Math.max(0,view.camX-view.w*0.14);
     view.camY=Math.min(Math.max(0,WORLD.h-view.h),view.camY+view.h*0.10);
   }
