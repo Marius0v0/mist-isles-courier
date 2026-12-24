@@ -96,7 +96,12 @@
     align-items:flex-start; justify-content:flex-end; text-align:left; padding:22px 30px 24px;
     background:linear-gradient(180deg, rgba(4,38,50,.30) 0%, transparent 34%, transparent 52%, rgba(4,34,46,.72) 100%);
     transition:opacity .45s; }
-  #cover.hide { opacity:0; pointer-events:none; }
+  #cover > * { flex:none; } /* 内容不被压扁：空间不够时从顶部裁掉装饰，按钮完整保留 */
+  /* 淡出后彻底移除：visibility 延迟到淡出结束再切，JS 再补 display:none，
+     封面残留绝不挡按钮、不占布局、不被看见 */
+  #cover.hide { opacity:0; pointer-events:none; visibility:hidden;
+    transition:opacity .45s, visibility 0s linear .45s; }
+  #cover.gone { display:none !important; }
   #cover .kicker { font-size:11px; font-weight:800; letter-spacing:.42em; color:#a9e6d2;
     text-shadow:0 2px 10px rgba(0,30,40,.8); margin-bottom:6px; }
   #cover h1 { margin:0; font-size:clamp(44px,9vw,76px); font-weight:900; letter-spacing:.18em; line-height:1.05;
@@ -297,6 +302,98 @@
     #taskDesc, #hint { display: none; }
     #joy { width: 92px; height: 92px; }
     #eBtn { height: 52px; min-height: 52px; }
+  }
+  /* ---------- 矮窗口/短屏：压缩 header/footer/封面，画布不再被压成竖条 ----------
+     放在所有媒体查询之后，优先级最高；只改尺寸不改布局结构 */
+  @media (max-height: 760px) {
+    #app { gap:6px; padding:7px 10px calc(7px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    header { height:96px; }
+    .gameTitle { font-size:16px; }
+    .gameTitle small { display:none; }
+    #taskName { font-size:15px; margin-top:2px; }
+    #taskDesc { font-size:11.5px; -webkit-line-clamp:1; }
+    #taskMeta { margin-top:4px; font-size:11px; }
+    .chip { padding:2px 8px; }
+    #mapCard { width:150px; }
+    footer { gap:9px; }
+    #joy { width:88px; height:88px; }
+    #knob { width:44px; height:44px; }
+    #btnCol { width:118px; gap:7px; }
+    #runBtn { height:38px; min-height:38px; font-size:14px; }
+    #eBtn { height:50px; min-height:50px; font-size:16px; }
+    #hint { display:none; }
+    #progressWrap { margin:6px 4px 5px; }
+    .miniBtns { margin-top:5px; }
+    .miniBtns button { min-height:32px; font-size:12px; padding:0 11px; }
+  }
+  @media (max-height: 760px) and (min-width: 641px) {
+    /* 宽而矮（桌面矮窗口/横屏）：header 再压一档，疾跑+E 横排，舞台多留高度给画布 */
+    header { height:88px; }
+    #joy { width:84px; height:84px; }
+    #btnCol { flex-direction:row; width:252px; gap:8px; }
+    #runBtn { flex:1; height:50px; min-height:50px; }
+    #eBtn { flex:1.25; }
+    /* 封面排版同步压缩：标题/间距/按钮全缩一档，继续+新游戏同排完整可点 */
+    #cover { padding:14px 20px; }
+    #cover .kicker { display:none; }
+    #cover h1 { font-size:44px; }
+    #cover .slogan { font-size:16px; margin:5px 0 3px; }
+    #cover .sub { display:none; }
+    #coverGate { font-size:11.5px; padding:5px 12px; margin-bottom:10px; }
+    #startBtn { min-height:48px; font-size:17px; padding:0 32px; }
+    #newGameBtn { min-height:48px; font-size:15px; padding:0 22px; }
+    #saveInfo { font-size:11.5px; padding:5px 12px; margin-top:8px; }
+    #cover .keys { margin-top:8px; font-size:11px; }
+  }
+  @media (max-height: 600px) {
+    header { height:78px; }
+    #mapCard { width:128px; }
+    #joy { width:76px; height:76px; }
+    #knob { width:40px; height:40px; }
+    #eBtn { height:46px; min-height:46px; }
+    #runBtn { height:34px; min-height:34px; }
+  }
+  @media (max-height: 600px) and (min-width: 641px) {
+    #runBtn { height:46px; min-height:46px; }
+    #cover h1 { font-size:36px; }
+    #cover .slogan { font-size:14px; }
+    #startBtn, #newGameBtn { min-height:44px; }
+  }
+  @media (max-height: 500px) {
+    /* 极矮（横屏手机等）：只留标题+按钮+存档信息，装饰文案让位，保证按钮不溢出 */
+    header { height:64px; }
+    #taskMeta { display:none; }
+    .gameTitle { font-size:14px; }
+    #taskName { font-size:13px; }
+    #mapCard { width:110px; }
+    #joy { width:64px; height:64px; }
+    #knob { width:34px; height:34px; }
+    #eBtn { height:44px; min-height:44px; font-size:15px; }
+    #runBtn { height:32px; min-height:32px; font-size:13px; }
+    #cover { padding:10px 14px; }
+    #cover h1 { font-size:28px; }
+    #cover .slogan, #coverGate, #cover .keys { display:none; }
+    #startBtn, #newGameBtn { min-height:44px; font-size:15px; padding:0 22px; }
+    #saveInfo { font-size:10.5px; padding:4px 10px; margin-top:6px; }
+  }
+  @media (max-height: 500px) and (min-width: 641px) {
+    #runBtn { height:44px; min-height:44px; }
+  }
+  @media (max-width: 640px) and (max-height: 760px) {
+    /* 矮屏手机：小地图保持窄版，footer 不再保底占高，高度全给舞台；
+       摇杆/按钮列收窄给中间统计区让宽，mini 按钮两行排完不再撑高 footer */
+    #app { padding:7px 7px calc(7px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #mapCard { width:100px; }
+    footer { min-height:0; gap:7px; }
+    #joy { width:64px; height:64px; }
+    #knob { width:36px; height:36px; }
+    #btnCol { width:92px; gap:6px; }
+    #eBtn { height:46px; min-height:46px; font-size:15px; }
+    #runBtn { height:32px; min-height:32px; font-size:12.5px; }
+    #stats .row { font-size:11px; gap:5px; }
+    #progressWrap { height:5px; margin:4px 2px 3px; }
+    .miniBtns { gap:4px; margin-top:4px; }
+    .miniBtns button { min-height:28px; font-size:11px; padding:0 6px; }
   }
 </style>
 </head>
@@ -866,7 +963,7 @@ var LOGICAL_W = 720, LOGICAL_H = 900;
 var view = { w: LOGICAL_W, h: LOGICAL_H, scale: 1, camX: 0, camY: 0,
              cw: LOGICAL_W, ch: LOGICAL_H, cssW: 0, cssH: 0, mw: 0, mh: 0 };
 var resizeQueued = false;
-function resize(){
+function resize(force){
   var r = stageEl.getBoundingClientRect();
   var mr = mini.getBoundingClientRect();
   var availW = Math.max(50, r.width), availH = Math.max(50, r.height);
@@ -875,7 +972,9 @@ function resize(){
   var cssW = Math.max(50, Math.floor(LOGICAL_W * fit));
   var cssH = Math.round(cssW * LOGICAL_H / LOGICAL_W);
   var mw = Math.max(50, Math.round(mr.width)), mh = Math.max(40, Math.round(mr.height));
-  if (Math.abs(cssW - view.cssW) < 1 && Math.abs(cssH - view.cssH) < 1 &&
+  /* force 时跳过 <1px 早退：首帧量到的舞台尺寸可能未稳定（iframe/字体/工具栏），
+     继续/新游戏/启动后必须按当前真实尺寸重算，绝不把错误小尺寸留住 */
+  if (!force && Math.abs(cssW - view.cssW) < 1 && Math.abs(cssH - view.cssH) < 1 &&
       Math.abs(mw - view.mw) < 1 && Math.abs(mh - view.mh) < 1 && canvas.width > 50) return;
   view.cssW = cssW; view.cssH = cssH; view.mw = mw; view.mh = mh;
   canvas.style.width = cssW + "px";
@@ -896,13 +995,46 @@ function queueResize(){
   resizeQueued = true;
   requestAnimationFrame(function(){ resizeQueued = false; resize(); });
 }
+/* 强制校正序列：立即 + 下一帧 + 80ms + 300ms 各量一次真实舞台尺寸。
+   首帧/进游戏瞬间尺寸未稳定时，后续校正自动把画布拉回严格 4:5 居中 */
+function scheduleResizeCorrections(){
+  resize(true);
+  requestAnimationFrame(function(){ resize(true); });
+  setTimeout(function(){ resize(true); }, 80);
+  setTimeout(function(){ resize(true); }, 300);
+}
 window.addEventListener("resize", queueResize);
-window.addEventListener("orientationchange", function(){ setTimeout(resize, 80); });
-/* 不监听 visualViewport：微信/浏览器工具栏伸缩不该触发画布重排与分辨率跳变。
-   ResizeObserver 只兜底舞台盒子真变化，且经 rAF 合并、<1px 忽略 */
+window.addEventListener("orientationchange", function(){ setTimeout(function(){ resize(true); }, 80); });
+window.addEventListener("load", scheduleResizeCorrections);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleResizeCorrections);
+document.addEventListener("visibilitychange", function(){
+  if (!document.hidden) scheduleResizeCorrections(); /* 切回前台时舞台尺寸可能已变 */
+});
+/* visualViewport 只作校正兜底：舞台是 100svh，工具栏伸缩本不该改变它；
+   真变了就经 rAF 合并 + <1px 忽略校正，不会引起分辨率跳变。
+   ResizeObserver 同样只兜底舞台盒子真变化 */
+if (window.visualViewport) window.visualViewport.addEventListener("resize", queueResize);
 if (window.ResizeObserver){
   var stageRO = new ResizeObserver(queueResize);
   stageRO.observe(stageEl);
+}
+/* 封面彻底隐藏：先淡出（.hide 已含 pointer-events:none + 延迟 visibility:hidden），
+   淡出结束再 display:none 完全移出布局；同时强制校正画布尺寸。
+   immediate=true 时跳过淡出直接移除（截图预设用） */
+var coverGoneTimer = null;
+function hideCover(immediate){
+  var cover = $("cover");
+  cover.classList.add("hide");
+  cover.setAttribute("aria-hidden", "true");
+  if ("inert" in cover) cover.inert = true;
+  if (document.activeElement && cover.contains(document.activeElement)) document.activeElement.blur();
+  clearTimeout(coverGoneTimer);
+  if (immediate){
+    cover.classList.add("gone");
+  } else {
+    coverGoneTimer = setTimeout(function(){ cover.classList.add("gone"); }, 480);
+  }
+  scheduleResizeCorrections();
 }
 
 /* ================= 地形判定 ================= */
@@ -1099,10 +1231,13 @@ function currentTarget(){
   if (roundComplete())
     opts.push({ x:X(445), y:X(492), kind:"回邮局接新信", id:"postoffice" });
   if (!opts.length) return { x:X(445), y:X(492), kind:"邮局", id:"postoffice" };
+  /* 粘性目标：已锁定且目标仍有效就一直指它，NPC 走动不再让箭头在目标间跳变；
+     只有目标送达/失效（不在 opts 里）才重新选最近的并锁定，玩家点「切换目标」仍可手动换 */
   var sel = opts.filter(function(o){ return o.id===S.targetId; })[0];
   if (sel) return sel;
-  if (roundComplete()) return opts[opts.length-1]; /* 送完默认回邮局 */
+  if (roundComplete()){ S.targetId="postoffice"; return opts[opts.length-1]; } /* 送完默认回邮局 */
   opts.sort(function(a,b){ return Math.hypot(a.x-S.px,a.y-S.py)-Math.hypot(b.x-S.px,b.y-S.py); });
+  S.targetId = opts[0].id;
   return opts[0];
 }
 function npcState(id){
@@ -1183,15 +1318,22 @@ function lampGlow(x,y,r){
   g.addColorStop(0,"rgba(255,205,120,"+theme().lamp+")"); g.addColorStop(1,"rgba(255,205,120,0)");
   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
 }
-function labelPill(x,y,text,accent){
+function labelPill(x,y,text,accent,alpha){
   ctx.font="800 17px 'PingFang SC','Microsoft YaHei',sans-serif";
   var w=ctx.measureText(text).width+26;
+  /* 标签避让：玩家头顶有互动提示时，邻近的次要标签（NPC 名/小艇/集市等）自动弱化，
+     提示本身和 ⚠ 警告不弱化，避免一堆标签叠在一起互相遮挡 */
+  var a = (alpha==null ? 1 : alpha);
+  if (S.prompt && text!==S.prompt.label && text.charAt(0)!=="⚠" &&
+      Math.hypot(x-S.px, y-(S.py-120)) < 200) a *= 0.42;
   ctx.save();
+  ctx.globalAlpha = a;
   ctx.shadowColor="rgba(0,0,0,.3)"; ctx.shadowBlur=8; ctx.shadowOffsetY=3;
   rr(x-w/2,y-16,w,32,16, accent?"rgba(242,118,27,.95)":"rgba(6,44,54,.85)");
-  ctx.restore();
+  ctx.shadowBlur=0; ctx.shadowOffsetY=0;
   ctx.fillStyle="#fff"; ctx.textAlign="center"; ctx.textBaseline="middle";
   ctx.fillText(text,x,y+1);
+  ctx.restore();
 }
 function drawEnvelope(x,y,s,rot){
   ctx.save(); ctx.translate(x,y); ctx.rotate(rot||0); ctx.scale(s,s);
@@ -1485,7 +1627,8 @@ function drawBoat(x,y,angle,t,riding){
   ctx.beginPath(); ctx.moveTo(0,-52); ctx.lineTo(22,-46+flutter*.5); ctx.lineTo(0,-40); ctx.closePath();
   ctx.fillStyle="#f2761b"; ctx.fill();
   ctx.restore();
-  if (!riding) labelPill(x,y-92,"小艇",false);
+  /* 近处 render 已挂「你的小艇/按 E 上艇」标签，这里只在远处补一个，避免双标签叠字 */
+  if (!riding && Math.hypot(S.px-x,S.py-y)>=520) labelPill(x,y-92,"小艇",false);
 }
 function drawCourier(x,y,t,inBoat){
   var moving=S.moving, ph=S.walkPhase;
@@ -1881,6 +2024,7 @@ function drawNPC(n,t){
   if (distP<340) labelPill(x,topY+8,(d.dragon?"黄龙 · ":"")+d.name,isRecipient);
   if (near){
     var bubbleAlpha=Math.max(0,Math.min(1,(300-distP)/90));
+    if (S.prompt && distP<240) bubbleAlpha*=0.45; /* 有互动提示时招呼气泡让位，不与提示叠字 */
     var greet;
     if (readyQuest || deliverHere) greet="正等你呢，按 E 交支线";
     else if (hasQuest) greet=d.dragon?"有支线，按 E 聊聊":"有件事想拜托你，按 E 聊聊";
@@ -2290,7 +2434,9 @@ function render(t){
         ctx.setLineDash([10,8]); ctx.lineDashOffset=-t*0.03;
         ctx.beginPath(); ctx.ellipse(S.bx,S.by+14,62,24,0,0,Math.PI*2); ctx.stroke();
         ctx.restore();
-        labelPill(S.bx,S.by-86,bd<235?"小艇 · 按 E 上艇":"你的小艇",bd<235);
+        /* prompt 已是「E 上艇」时不再重复挂小艇标签，避免两层标签叠字 */
+        if (!(S.prompt && S.prompt.kind==="board"))
+          labelPill(S.bx,S.by-86,bd<235?"小艇 · 按 E 上艇":"你的小艇",bd<235);
       }
     }});
     ents.push({y:S.py+26,f:function(){ drawCourier(S.px,S.py,t,false); }});
@@ -2317,10 +2463,14 @@ function render(t){
     ctx.textAlign="center"; ctx.textBaseline="middle";
     ctx.lineWidth=5; ctx.strokeStyle="rgba(6,60,50,.45)";
     var ly=isl.y+isl.ry*0.62;
+    /* 有互动提示且岛名就在玩家头顶附近时弱化岛名，让提示读得清 */
+    ctx.save();
+    if (S.prompt && Math.hypot(isl.x-S.px,ly-(S.py-120))<220) ctx.globalAlpha=0.45;
     ctx.strokeText(isl.name,isl.x,ly);
     ctx.fillStyle="rgba(255,255,255,.94)"; ctx.fillText(isl.name,isl.x,ly);
+    ctx.restore();
   });
-  if (S.prompt) labelPill(S.px,S.py-104,S.prompt.label,true);
+  if (S.prompt) labelPill(S.px,S.py-120,S.prompt.label,true); /* 上移避开 NPC 名字层 */
   ctx.restore();
   drawSky(t);        /* 昼夜天幕：太阳月亮移动、黄昏云霞、夜晚星空 */
   drawGuideArrow(t); /* 头顶箭头+距离 */
@@ -2477,6 +2627,7 @@ $("saveBtn").addEventListener("click",function(){
 $("targetBtn").addEventListener("click",function(){
   var opts = carriedLetters().map(function(L){ return {id:L.id,name:L.island}; })
     .concat(activeQuests().map(function(q){ return {id:"quest:"+q.id,name:"支线·"+q.title}; }));
+  if (S.dropped) opts.push({id:"dropped",name:"掉落的信"});
   if (roundComplete()) opts.push({id:"postoffice",name:"回邮局接新信"});
   if (!opts.length){ toast(S.pickedUp?"信都送完了，自由漫游吧":"先去邮局接信"); return; }
   var cur=currentTarget(), idx=0;
@@ -2515,7 +2666,7 @@ $("questBtn").addEventListener("click",function(){
 });
 function restart(){
   var keepSound=soundOn;
-  coverShown=false; $("cover").classList.add("hide");
+  coverShown=false; hideCover();
   closePanel(); hideDialog();
   resetState(); soundOn=keepSound; themeCache.key=-1;
   refreshTaskCard(); refreshStats();
@@ -3094,7 +3245,7 @@ function frame(now){
 var coverShown=true;
 function dismissCover(msg){
   if (!coverShown) return;
-  coverShown=false; $("cover").classList.add("hide");
+  coverShown=false; hideCover(); /* 封面彻底移除 + 强制校正画布（继续/新游戏/开始共用） */
   S.startAt=performance.now()-S.elapsed*1000;
   saveArmed=true; lastAutoSave=performance.now();
   sndBoat();
@@ -3139,7 +3290,7 @@ function applyShotPreset(){
   try{ q=new URLSearchParams(location.search); }catch(e){ return; }
   var shot=q.get("shot");
   if (!shot || shot==="start") return;
-  coverShown=false; $("cover").classList.add("hide");
+  coverShown=false; hideCover(true);
   S.pickedUp=true;
   if (shot==="play" || shot==="dusk" || shot==="ch2"){
     S.mode="boat"; S.bx=1767; S.by=1150; S.px=S.bx; S.py=S.by; S.bAngle=-0.7;
@@ -3176,6 +3327,7 @@ function applyShotPreset(){
 
 /* ================= 启动：先同步画一帧，首屏绝不空白 ================= */
 resize();
+scheduleResizeCorrections(); /* 首帧舞台尺寸未稳定时，80/300ms 后自动校正到 4:5 */
 initSave();
 applyShotPreset();
 refreshTaskCard();
