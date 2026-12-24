@@ -54,15 +54,44 @@
   }
   #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   #toast {
-    position: absolute; top: 12px; left: 50%; transform: translate(-50%,-8px);
+    position: absolute; z-index: 7; top: 12px; left: 50%; transform: translate(-50%,-8px);
     background: rgba(6,40,50,.88); border: 1px solid rgba(255,176,102,.55); color: #ffe3c2;
     font-size: 14px; font-weight: 700; padding: 8px 16px; border-radius: 999px;
     opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; white-space: nowrap; max-width: 94%;
   }
   #toast.show { opacity: 1; transform: translate(-50%,0); }
+  /* 暗角 + 暖光：通透锐利，不糊画面 */
+  #vignette { position:absolute; inset:0; pointer-events:none; z-index:3;
+    background:
+      radial-gradient(120% 90% at 50% 38%, transparent 55%, rgba(3,28,38,.38) 100%),
+      radial-gradient(60% 34% at 50% 0%, rgba(255,190,110,.14), transparent 70%);
+  }
+  /* ---------- 首屏封面 ---------- */
+  #cover { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column;
+    align-items:center; justify-content:flex-end; text-align:center; padding:22px 18px 26px;
+    background:linear-gradient(180deg, rgba(4,38,50,.30) 0%, transparent 34%, transparent 52%, rgba(4,34,46,.72) 100%);
+    transition:opacity .45s; }
+  #cover.hide { opacity:0; pointer-events:none; }
+  #cover .kicker { font-size:11px; font-weight:800; letter-spacing:.42em; color:#a9e6d2;
+    text-shadow:0 2px 10px rgba(0,30,40,.8); margin-bottom:6px; }
+  #cover h1 { margin:0; font-size:clamp(44px,9vw,76px); font-weight:900; letter-spacing:.18em; line-height:1.05;
+    color:#fff; text-shadow:0 4px 0 rgba(10,92,82,.55), 0 14px 34px rgba(0,25,35,.65); }
+  #cover h1 em { font-style:normal; color:#ffb066; }
+  #cover .slogan { margin:10px 0 4px; font-size:clamp(16px,3.4vw,22px); font-weight:800; letter-spacing:.34em;
+    color:#ffe3c2; text-shadow:0 3px 14px rgba(0,25,35,.85); }
+  #cover .sub { margin:0 0 18px; font-size:13px; color:#d9f4ea; letter-spacing:.08em;
+    text-shadow:0 2px 10px rgba(0,25,35,.9); }
+  #startBtn { min-height:56px; padding:0 44px; border:none; border-radius:999px; cursor:pointer;
+    font-family:inherit; font-size:19px; font-weight:900; letter-spacing:.22em; color:#fff;
+    background:linear-gradient(180deg,#ffa04d,#f2761b);
+    box-shadow:0 14px 32px rgba(242,118,27,.5), inset 0 1px 2px rgba(255,255,255,.65); }
+  #startBtn:active { transform:scale(.96); }
+  #cover .keys { margin-top:12px; font-size:12px; color:#a9e6d2; letter-spacing:.06em;
+    text-shadow:0 2px 8px rgba(0,25,35,.9); }
+  @media (max-height:560px){ #cover h1{font-size:40px} #cover .sub{display:none} }
   /* settlement */
   #settle {
-    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    position: absolute; z-index: 6; inset: 0; display: none; align-items: center; justify-content: center;
     background: rgba(4,32,42,.45); padding: 18px;
   }
   #settle.show { display: flex; }
@@ -183,6 +212,15 @@
 
   <main id="stage">
     <canvas id="game"></canvas>
+    <div id="vignette"></div>
+    <div id="cover">
+      <div class="kicker">MIST ISLES COURIER</div>
+      <h1>雾屿<em>邮差</em></h1>
+      <p class="slogan">每一封信，都有归宿</p>
+      <p class="sub">乘小艇穿过清晨雾海，把三封信送到三座岛上</p>
+      <button id="startBtn" type="button">开始投递</button>
+      <div class="keys">摇杆 / WASD 移动 · E 互动 · Shift 疾跑</div>
+    </div>
     <div id="toast" role="status"></div>
     <div id="settle" aria-label="结算">
       <div class="settleCard">
@@ -215,7 +253,7 @@
     </div>
     <div id="btnCol">
       <button id="runBtn" type="button" aria-pressed="false">疾跑</button>
-      <button id="eBtn" type="button">E 互动</button>
+      <button id="eBtn" type="button">E 接信</button>
     </div>
   </footer>
 </div>
@@ -235,9 +273,9 @@ var ISLANDS = [
 var POST_OFFICE = { x:400, y:425 };
 var TASKS = [
   { name:"在邮局接信",     desc:"前往邮局总部柜台，按 E 领取今日的雾海邮件。", x:445,  y:492,  act:"接信", done:"已领取三封雾海邮件，去东南码头上小艇。" },
-  { name:"送往灯塔岛",     desc:"乘小艇向东北航行，把信交给灯塔守望人。",     x:1395, y:395,  act:"交付", done:"守望人收下了信，灯塔的光更亮了。" },
-  { name:"送往风车岛",     desc:"向南航行到风车岛，把信交给面包师阿麦。",     x:1405, y:1065, act:"交付", done:"阿麦回赠了一块热面包，下一站珊瑚岛。" },
-  { name:"送往珊瑚岛",     desc:"向西横渡雾海，把信交给珊瑚岛的老渔夫。",     x:545,  y:1145, act:"交付", done:"老渔夫把回执交给你，带回邮局吧。" },
+  { name:"送往灯塔岛",     desc:"乘小艇向东北航行，把信交给灯塔守望人。",     x:1395, y:395,  act:"投递", done:"守望人收下了信，灯塔的光更亮了。" },
+  { name:"送往风车岛",     desc:"向南航行到风车岛，把信交给面包师阿麦。",     x:1405, y:1065, act:"投递", done:"阿麦回赠了一块热面包，下一站珊瑚岛。" },
+  { name:"送往珊瑚岛",     desc:"向西横渡雾海，把信交给珊瑚岛的老渔夫。",     x:545,  y:1145, act:"投递", done:"老渔夫把回执交给你，带回邮局吧。" },
   { name:"回邮局交回执",   desc:"返回邮局主岛，把回执交回总部柜台。",         x:445,  y:492,  act:"交回执", done:"" }
 ];
 var SHELL_SPOTS = [
@@ -526,7 +564,12 @@ function drawPostOffice(t){
   for (var i=0;i<6;i++){ ctx.fillStyle=i%2?"#fff7ea":"#f2761b"; ctx.fillRect(x-78+i*26,y+14,26,16); }
   rr(x-80,y+12,160,6,3,"#c24e0e");
   rr(x-62,y+52,124,28,6,"#a9744a"); rr(x-62,y+52,124,9,4,"#c08a58");
-  rr(x-78,y+34,34,46,5,"#7fd8e8"); rr(x+44,y+34,34,46,5,"#7fd8e8");
+  /* 暖黄窗光 */
+  ctx.save();
+  var wg=ctx.createRadialGradient(x,y+52,8,x,y+52,150);
+  wg.addColorStop(0,"rgba(255,196,110,.42)"); wg.addColorStop(1,"rgba(255,196,110,0)");
+  ctx.fillStyle=wg; ctx.beginPath(); ctx.arc(x,y+52,150,0,Math.PI*2); ctx.fill(); ctx.restore();
+  rr(x-78,y+34,34,46,5,"#ffd98f"); rr(x+44,y+34,34,46,5,"#ffd98f");
   ctx.strokeStyle="#fff"; ctx.lineWidth=3;
   ctx.strokeRect(x-78,y+34,34,46); ctx.strokeRect(x+44,y+34,34,46);
   drawEnvelope(x-30,y+40,.8,-.12); drawEnvelope(x+28,y+42,.7,.14);
@@ -554,6 +597,17 @@ function drawLighthouse(t){
   ctx.beginPath(); ctx.arc(x,y-168,13,0,Math.PI*2); ctx.fillStyle="#ffd166"; ctx.fill();
   ctx.beginPath(); ctx.moveTo(x-20,y-184); ctx.lineTo(x,y-212); ctx.lineTo(x+20,y-184); ctx.closePath();
   ctx.fillStyle="#23404a"; ctx.fill();
+  /* 旋转暖黄光柱：冷青雾海里的一束光 */
+  ctx.save(); ctx.translate(x,y-168); ctx.rotate(t*0.00038);
+  [0,Math.PI].forEach(function(base){
+    ctx.save(); ctx.rotate(base);
+    var bg=ctx.createLinearGradient(0,0,430,0);
+    bg.addColorStop(0,"rgba(255,214,130,.34)"); bg.addColorStop(1,"rgba(255,214,130,0)");
+    ctx.fillStyle=bg;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(430,-52); ctx.lineTo(430,52); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  });
+  ctx.restore();
   labelPill(x,y-238,"灯塔",false);
 }
 function drawWindmill(t){
@@ -751,6 +805,49 @@ function drawRoute(t){
   ctx.restore();
 }
 
+/* 冷青薄雾带：低透明、慢漂移，压在实体之上但不糊画面 */
+function drawMist(t){
+  ctx.save();
+  for (var i=0;i<7;i++){
+    var mx=((i*337 + t*0.008*(1+i%3)) % (WORLD.w+520)) - 260;
+    var my=120+i*195+Math.sin(t*0.0004+i*2.1)*22;
+    if (mx<view.camX-340||mx>view.camX+view.w+340||my<view.camY-90||my>view.camY+view.h+90) continue;
+    var g=ctx.createRadialGradient(mx,my,10,mx,my,300);
+    g.addColorStop(0,"rgba(214,246,244,.13)"); g.addColorStop(1,"rgba(214,246,244,0)");
+    ctx.fillStyle=g;
+    ctx.beginPath(); ctx.ellipse(mx,my,300,52,0,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+/* 屏幕边缘方向箭头：目标不在画面内时贴边指向它 */
+function drawEdgeArrow(t){
+  var pts=routePoints(); if(!pts) return;
+  var target=pts.length>2?pts[1]:pts[pts.length-1];
+  var sx=(target.x-view.camX)*view.scale, sy=(target.y-view.camY)*view.scale;
+  var m=54;
+  if (sx>m&&sx<view.cw-m&&sy>m&&sy<view.ch-m) return;
+  var cx=Math.min(Math.max(sx,m),view.cw-m), cy=Math.min(Math.max(sy,m),view.ch-m);
+  var ang=Math.atan2(sy-cy,sx-cx);
+  if (Math.hypot(sx-cx,sy-cy)<4) ang=Math.atan2(target.y-S.py,target.x-S.px);
+  var dist=Math.round(Math.hypot(target.x-S.px,target.y-S.py)/10);
+  var bob=Math.sin(t*0.006)*3;
+  ctx.save(); ctx.translate(cx+Math.cos(ang)*bob,cy+Math.sin(ang)*bob);
+  ctx.shadowColor="rgba(0,30,40,.45)"; ctx.shadowBlur=10; ctx.shadowOffsetY=3;
+  ctx.beginPath(); ctx.arc(0,0,25,0,Math.PI*2); ctx.fillStyle="#f2761b"; ctx.fill();
+  ctx.shadowBlur=0; ctx.strokeStyle="#fff"; ctx.lineWidth=3; ctx.stroke();
+  ctx.save(); ctx.rotate(ang);
+  ctx.beginPath(); ctx.moveTo(13,0); ctx.lineTo(-6,-9); ctx.lineTo(-2,0); ctx.lineTo(-6,9); ctx.closePath();
+  ctx.fillStyle="#fff"; ctx.fill(); ctx.restore();
+  ctx.font="800 13px 'PingFang SC','Microsoft YaHei',sans-serif";
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  var label=(pts.length>2?"小艇 ":"目标 ")+dist+"米";
+  var w=ctx.measureText(label).width+18;
+  var lx=Math.min(Math.max(0,-cx+w/2+6),view.cw-cx-w/2-6);
+  rr(lx-w/2,30,w,24,12,"rgba(6,44,54,.88)");
+  ctx.fillStyle="#ffe3c2"; ctx.fillText(label,lx,43);
+  ctx.restore();
+}
+
 /* ================= 主渲染 ================= */
 function render(t){
   /* 相机跟随并钳制在世界内 */
@@ -806,6 +903,7 @@ function render(t){
   }
   ents.sort(function(a,b){ return a.y-b.y; });
   ents.forEach(function(e){ e.f(); });
+  drawMist(t);
   drawRoute(t); /* 路线压在最上层，绝不被树木建筑遮挡 */
   /* 岛名 */
   ISLANDS.forEach(function(isl){
@@ -823,6 +921,7 @@ function render(t){
     labelPill(S.px,S.py-104,S.prompt.label,true);
   }
   ctx.restore();
+  drawEdgeArrow(t);
   drawMinimap(t);
 }
 function drawMinimap(t){
@@ -914,6 +1013,7 @@ $("roamBtn").addEventListener("click",function(){
 });
 function restart(){
   var keepSound=soundOn;
+  coverShown=false; $("cover").classList.add("hide");
   resetState(); soundOn=keepSound;
   $("settle").classList.remove("show");
   refreshTaskCard(); refreshStats();
@@ -932,12 +1032,13 @@ function computePrompt(){
     if (dObj<112) cands.push({kind:"task",label:"E "+t.act,d:dObj});
   }
   var dBoat=Math.hypot(S.px-S.bx,S.py-S.by);
-  if (dBoat<100) cands.push({kind:"board",label:"E 上小艇",d:dBoat});
+  if (dBoat<100) cands.push({kind:"board",label:"E 上艇",d:dBoat});
   if (!cands.length) return null;
   cands.sort(function(a,b){ return a.d-b.d; });
   return cands[0];
 }
 function interact(){
+  if (coverShown){ dismissCover(); return; }
   var p=computePrompt();
   if (!p){
     if (S.mode==="boat") toast("先把小艇靠到岸边，再按 E 下艇");
@@ -984,13 +1085,16 @@ function completeTask(){
 var lastT=performance.now(), hudTick=0;
 function frame(now){
   var dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
-  if (!S.finished) S.elapsed=(now-S.startAt)/1000;
-  /* 输入向量 */
-  var ix=joyVec.x, iy=joyVec.y;
-  if (keys["a"]||keys["arrowleft"]) ix-=1;
-  if (keys["d"]||keys["arrowright"]) ix+=1;
-  if (keys["w"]||keys["arrowup"]) iy-=1;
-  if (keys["s"]||keys["arrowdown"]) iy+=1;
+  if (coverShown){ S.elapsed=0; S.startAt=now; }
+  else if (!S.finished) S.elapsed=(now-S.startAt)/1000;
+  /* 输入向量（封面期间冻住移动，只等开始） */
+  var ix=coverShown?0:joyVec.x, iy=coverShown?0:joyVec.y;
+  if (!coverShown){
+    if (keys["a"]||keys["arrowleft"]) ix-=1;
+    if (keys["d"]||keys["arrowright"]) ix+=1;
+    if (keys["w"]||keys["arrowup"]) iy-=1;
+    if (keys["s"]||keys["arrowdown"]) iy+=1;
+  }
   var mag=Math.hypot(ix,iy);
   if (mag>1){ ix/=mag; iy/=mag; mag=1; }
   var running=runTouch||keys["shift"];
@@ -1052,7 +1156,8 @@ function frame(now){
   /* 互动提示与 E 按钮状态 */
   S.prompt=computePrompt();
   var eBtn=$("eBtn");
-  var eLabel=S.prompt?S.prompt.label:"E 互动";
+  /* E 按钮常显当前具体动作（接信/上艇/下艇/投递/交回执），靠近时脉冲提示可按 */
+  var eLabel=S.prompt?S.prompt.label:(!S.roam?"E "+TASKS[S.stage].act:"E 互动");
   if (eBtn.textContent!==eLabel) eBtn.textContent=eLabel;
   eBtn.classList.toggle("ready",!!S.prompt);
   /* HUD 低频刷新 */
@@ -1061,21 +1166,62 @@ function frame(now){
     if (S.roam){ $("distChip").textContent="—"; }
     else {
       var t=TASKS[S.stage];
-      $("distChip").textContent=Math.round(Math.hypot(S.px-t.x,S.py-t.y)/10)+" 米";
+      var dirs=["→","↘","↓","↙","←","↖","↑","↗"];
+      var di=Math.round(Math.atan2(t.y-S.py,t.x-S.px)/(Math.PI/4));
+      $("distChip").textContent=dirs[((di%8)+8)%8]+" "+Math.round(Math.hypot(S.px-t.x,S.py-t.y)/10)+" 米";
     }
   }
   render(now);
   requestAnimationFrame(frame);
 }
 
+/* ================= 封面与截图预设 =================
+   ?shot=start 封面同框 / ?shot=play 乘艇投递中 / ?shot=end 结算评级
+   &seed=1 固定随机种子（地貌本就确定性生成，seed 供截图复现记录） */
+var coverShown=true;
+function dismissCover(){
+  if (!coverShown) return;
+  coverShown=false;
+  $("cover").classList.add("hide");
+  if (!S.finished) S.startAt=performance.now()-S.elapsed*1000;
+  sndBoat();
+  toast("沿橙色路线去邮局柜台，按 E 接信");
+}
+$("startBtn").addEventListener("click",dismissCover);
+$("cover").addEventListener("pointerdown",function(e){ if(e.target.id==="cover") dismissCover(); });
+function applyShotPreset(){
+  var q;
+  try{ q=new URLSearchParams(location.search); }catch(e){ return; }
+  var shot=q.get("shot");
+  if (!shot) return;
+  if (shot==="start"){ return; /* 封面 + 邮局/角色/小艇/路线同框 */ }
+  coverShown=false; $("cover").classList.add("hide");
+  if (shot==="play"){
+    /* 乘艇横渡雾海、前往灯塔岛的投递画面 */
+    S.stage=1; S.mode="boat";
+    S.bx=955; S.by=620; S.px=955; S.py=620; S.bAngle=-0.62; S.face=1;
+    S.shellGot=3; S.shells[0].got=S.shells[2].got=S.shells[5].got=true;
+    S.elapsed=96; S.startAt=performance.now()-96000;
+  } else if (shot==="end"){
+    S.stage=4; S.roam=true; S.finished=true;
+    S.px=445; S.py=560; S.face=1;
+    S.shellGot=7; S.shells.forEach(function(sh,i){ sh.got=i<7; });
+    S.elapsed=222; S.finalTime=222;
+    $("gradeStamp").textContent="A"; $("stGrade").textContent="A";
+    $("stTime").textContent=fmtTime(222); $("stShell").textContent="7 / 10";
+    $("settleText").textContent="雾海的每一封信，都找到了它的岛。";
+    $("settle").classList.add("show");
+  }
+}
+
 /* ================= 启动：先同步画一帧，首屏绝不空白 ================= */
 resize();
+applyShotPreset();
 refreshTaskCard();
 refreshStats();
 S.prompt=computePrompt();
 render(performance.now());
 requestAnimationFrame(frame);
-setTimeout(function(){ toast("沿橙色路线去邮局柜台，按 E 接信"); }, 450);
 </script>
 </body>
 </html>
