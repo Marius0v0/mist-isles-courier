@@ -100,6 +100,19 @@
     background:linear-gradient(180deg,#ffa04d,#f2761b);
     box-shadow:0 14px 32px rgba(242,118,27,.5), inset 0 1px 2px rgba(255,255,255,.65); }
   #startBtn:active { transform:scale(.96); }
+  .coverBtns { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  #newGameBtn { display:none; min-height:56px; padding:0 30px; border-radius:999px; cursor:pointer;
+    font-family:inherit; font-size:17px; font-weight:900; letter-spacing:.18em; color:#d9f4ea;
+    background:rgba(6,44,54,.72); border:1.5px solid rgba(127,216,196,.65);
+    box-shadow:0 10px 26px rgba(0,25,35,.45); }
+  #newGameBtn.show { display:block; }
+  #newGameBtn.confirm { background:linear-gradient(180deg,#e8483f,#c22e24); border-color:#ffb3a3; color:#fff; }
+  #newGameBtn:active { transform:scale(.96); }
+  #saveInfo { display:none; margin:10px 0 0; max-width:min(560px,94%); font-size:12.5px; font-weight:800;
+    color:#a9f0d8; background:rgba(6,44,54,.72); border:1px solid rgba(127,227,198,.5);
+    border-radius:999px; padding:7px 16px; line-height:1.5; }
+  #saveInfo.show { display:block; }
+  #saveBtn.saved { border-color:rgba(127,227,198,.8); color:#a9f0d8; }
   #coverGate { margin:0 0 16px; max-width:min(560px,92%); font-size:12.5px; font-weight:800; letter-spacing:.04em; color:#ffe3c2;
     background:rgba(6,44,54,.72); border:1px solid rgba(255,176,102,.55); border-radius:999px; padding:7px 16px; }
   #coverGate b { color:#ffb066; }
@@ -210,6 +223,8 @@
     #cover .sub { display: none; }
     #coverGate { font-size:11px; padding:5px 11px; margin-bottom:8px; max-width:94%; }
     #startBtn { min-height: 46px; font-size: 16px; padding: 0 34px; }
+    #newGameBtn { min-height: 46px; font-size: 15px; padding: 0 24px; }
+    #saveInfo { font-size:11px; padding:5px 11px; margin-top:7px; }
     #cover .keys { display: none; }
     #stats { overflow: hidden; }
     .miniBtns { flex-wrap: wrap; gap: 6px; }
@@ -286,8 +301,12 @@
       <p class="slogan">每一封信，都有归宿</p>
       <p class="sub" id="coverSub">开放世界：全群岛自由探索 · 昼夜 8 分钟一轮（白天 5 分 · 黄昏 1 分 · 夜晚 2 分） · 送信顺序你说了算</p>
       <p id="coverGate">邮局接 <b>5 封信</b>任意顺序送达 · 集市农场商店赚钱 · 16 条 NPC 支线（靠近聊聊 · 支线面板查看）· 小心海怪与海盗 · 沿绿色浮标走安全航道</p>
-      <button id="startBtn" type="button">开始投递</button>
-      <div class="keys">摇杆 / WASD 移动 · E 互动 · Shift 疾跑</div>
+      <div class="coverBtns">
+        <button id="startBtn" type="button">开始投递</button>
+        <button id="newGameBtn" type="button">新游戏</button>
+      </div>
+      <p id="saveInfo"></p>
+      <div class="keys">摇杆 / WASD 移动 · E 互动 · Shift 疾跑 · 自动存档，刷新不丢</div>
     </div>
     <div id="toast" role="status"></div>
     <div id="warnBanner" role="alert"></div>
@@ -305,11 +324,12 @@
     <div id="stats">
       <div class="row"><span>星贝币 <b id="shellCount">8</b></span><span>作物 <b id="cropCount">0</b></span><span>用时 <b id="timer">00:00</b></span></div>
       <div id="progressWrap"><div id="progressBar"></div></div>
-      <div id="hint">摇杆移动 · E 互动<span class="kbd"> · WASD 移动 · Shift 疾跑 · E 互动</span></div>
+      <div id="hint">摇杆移动 · E 互动 · 自动存档<span class="kbd"> · WASD 移动 · Shift 疾跑 · E 互动</span></div>
       <div class="miniBtns">
         <button id="soundBtn" type="button">声音开</button>
         <button id="targetBtn" type="button">切换目标</button>
         <button id="questBtn" type="button">支线任务</button>
+        <button id="saveBtn" type="button">存档</button>
         <button id="restartBtn" type="button">重新开始</button>
       </div>
     </div>
@@ -626,6 +646,181 @@ function resetState(){
   };
 }
 resetState();
+
+/* ================= 存档（本机 localStorage，离线可用） =================
+   自动存档：游玩中每 5 秒 + 切后台/关页面时；手动存档：底部「存档」按钮 / Ctrl+S。
+   保存：位置/小艇、星贝、背包作物、主线信件、支线进度、昼夜时间、船体与全部升级等。 */
+var SAVE_KEY = "wuyu-you-chai-save-v1";
+var parsedSave = null;   /* 已读取的存档数据（封面显示用） */
+var saveArmed = false;   /* 开始/继续游戏后才允许写入，避免封面新局覆盖旧存档 */
+var shotMode = false;    /* ?shot= 截图预设时不读不写存档 */
+var lastAutoSave = 0;
+function saveNum(v, def, min, max){
+  v = Number(v);
+  if (!isFinite(v)) return def;
+  return Math.min(max, Math.max(min, v));
+}
+function serializeSave(){
+  return {
+    v: 1, savedAt: Date.now(), soundOn: soundOn,
+    cycleT: S.cycleT, mode: S.mode, hull: S.hull, hits: S.hits,
+    px: S.px, py: S.py, face: S.face, bx: S.bx, by: S.by, bAngle: S.bAngle,
+    shellsGot: S.shells.map(function(sh){ return !!sh.got; }),
+    shellGot: S.shellGot, coins: S.coins, crops: S.crops, cropCap: S.cropCap,
+    sailLv: S.sailLv, bagLv: S.bagLv, lampLv: S.lampLv, mapBought: !!S.mapBought,
+    pickedUp: !!S.pickedUp, delivered: S.delivered, deliveredCount: S.deliveredCount,
+    sideDone: S.sideDone, targetId: S.targetId, round: S.round,
+    totalDelivered: S.totalDelivered, cropsSold: S.cropsSold,
+    questState: S.questState, escortId: S.escortId, greeted: S.greeted,
+    plots: S.plots.map(function(pl){ return { stage: pl.stage, t: pl.t }; }),
+    lit: !!S.lit, elapsed: S.elapsed, dropped: S.dropped,
+    npcs: S.npcs.map(function(n){ return { x:n.x, y:n.y, tx:n.tx, ty:n.ty, face:n.face, line:n.line }; }),
+    pirate: { x: S.pirate.x, y: S.pirate.y, angle: S.pirate.angle }
+  };
+}
+function readSave(){
+  try{
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    var d = JSON.parse(raw);
+    if (!d || d.v !== 1 || !isFinite(Number(d.px)) || !isFinite(Number(d.py))) return null;
+    return d;
+  }catch(e){ return null; }
+}
+function phaseNameAt(cycleT){
+  var t = ((Number(cycleT)||0) % CYCLE + CYCLE) % CYCLE;
+  return t < 300 ? "白天" : (t < 360 ? "黄昏" : "夜晚");
+}
+function saveInfoText(d){
+  var when = "";
+  try{
+    var dt = new Date(d.savedAt);
+    when = (dt.getMonth()+1) + "月" + dt.getDate() + "日 " +
+      String(dt.getHours()).padStart(2,"0") + ":" + String(dt.getMinutes()).padStart(2,"0");
+  }catch(e){}
+  return "上次存档 " + when + " · 第" + (d.round||1) + "轮 信件 " + (d.deliveredCount||0) + "/5" +
+    " · 星贝 " + (d.coins||0) + " · 支线 " + (d.sideDone||0) + "/" + QUESTS.length +
+    " · " + phaseNameAt(d.cycleT) + "（本机自动存档）";
+}
+function updateCoverSaveUI(){
+  var has = !!parsedSave;
+  $("startBtn").textContent = has ? "继续游戏" : "开始投递";
+  $("newGameBtn").classList.toggle("show", has);
+  $("newGameBtn").classList.remove("confirm");
+  $("newGameBtn").textContent = "新游戏";
+  var info = $("saveInfo");
+  info.classList.toggle("show", has);
+  if (has) info.textContent = saveInfoText(parsedSave);
+}
+function saveGame(manual){
+  if (!saveArmed || shotMode) return false;
+  try{
+    var data = serializeSave();
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    parsedSave = data;
+    var btn = $("saveBtn");
+    btn.textContent = "存档 ✓"; btn.classList.add("saved");
+    if (manual){
+      var dt = new Date(data.savedAt);
+      toast("已存档 · " + String(dt.getHours()).padStart(2,"0") + ":" +
+        String(dt.getMinutes()).padStart(2,"0") + ":" + String(dt.getSeconds()).padStart(2,"0") +
+        "（刷新或关掉页面都能继续）");
+      sndInteract();
+    }
+    return true;
+  }catch(e){
+    if (manual) toast("存档失败：浏览器禁止了本地存储");
+    return false;
+  }
+}
+function clearSave(){
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  parsedSave = null;
+}
+function applySave(d){
+  resetState();
+  S.cycleT = saveNum(d.cycleT, 40, 0, CYCLE - 0.01);
+  S.mode = d.mode === "boat" ? "boat" : "walk";
+  S.hull = saveNum(d.hull, 100, 15, 100);
+  S.hits = Math.round(saveNum(d.hits, 0, 0, 9999));
+  S.px = saveNum(d.px, S.px, 36, WORLD.w - 36);
+  S.py = saveNum(d.py, S.py, 36, WORLD.h - 36);
+  S.face = d.face < 0 ? -1 : 1;
+  S.bx = saveNum(d.bx, S.bx, 36, WORLD.w - 36);
+  S.by = saveNum(d.by, S.by, 36, WORLD.h - 36);
+  S.bAngle = saveNum(d.bAngle, S.bAngle, -Math.PI * 2, Math.PI * 2);
+  if (S.mode === "boat"){ S.px = S.bx; S.py = S.by; }
+  if (Array.isArray(d.shellsGot)){
+    S.shells.forEach(function(sh, i){ sh.got = !!d.shellsGot[i]; });
+  }
+  S.shellGot = Math.round(saveNum(d.shellGot, 0, 0, S.shells.length));
+  S.coins = Math.round(saveNum(d.coins, 8, 0, 99999));
+  S.cropCap = Math.round(saveNum(d.cropCap, 6, 6, 60));
+  S.crops = Math.round(saveNum(d.crops, 0, 0, S.cropCap));
+  S.sailLv = Math.round(saveNum(d.sailLv, 0, 0, 3));
+  S.bagLv = Math.round(saveNum(d.bagLv, 0, 0, 3));
+  S.lampLv = Math.round(saveNum(d.lampLv, 0, 0, 1));
+  S.mapBought = !!d.mapBought;
+  S.pickedUp = !!d.pickedUp;
+  S.delivered = (d.delivered && typeof d.delivered === "object") ? d.delivered : {};
+  S.deliveredCount = Math.round(saveNum(d.deliveredCount, 0, 0, 5));
+  S.sideDone = Math.round(saveNum(d.sideDone, 0, 0, QUESTS.length));
+  S.targetId = (typeof d.targetId === "string") ? d.targetId : null;
+  S.round = Math.round(saveNum(d.round, 1, 1, 9999));
+  S.totalDelivered = Math.round(saveNum(d.totalDelivered, 0, 0, 99999));
+  S.cropsSold = Math.round(saveNum(d.cropsSold, 0, 0, 99999));
+  S.questState = (d.questState && typeof d.questState === "object") ? d.questState : {};
+  S.escortId = (typeof d.escortId === "string" && questById(d.escortId)) ? d.escortId : null;
+  S.greeted = (d.greeted && typeof d.greeted === "object") ? d.greeted : {};
+  if (Array.isArray(d.plots)){
+    S.plots = S.plots.map(function(pl, i){
+      var p = d.plots[i] || {};
+      return { stage: Math.round(saveNum(p.stage, 0, 0, 2)), t: saveNum(p.t, 0, 0, 90) };
+    });
+  }
+  S.lit = !!d.lit;
+  S.elapsed = saveNum(d.elapsed, 0, 0, 86400);
+  S.startAt = performance.now() - S.elapsed * 1000;
+  S.dropped = (d.dropped && isFinite(Number(d.dropped.x))) ?
+    { id: d.dropped.id, x: saveNum(d.dropped.x, S.px, 36, WORLD.w - 36),
+      y: saveNum(d.dropped.y, S.py, 36, WORLD.h - 36) } : null;
+  if (Array.isArray(d.npcs)){
+    S.npcs.forEach(function(n, i){
+      var m = d.npcs[i]; if (!m) return;
+      n.x = saveNum(m.x, n.x, 36, WORLD.w - 36);
+      n.y = saveNum(m.y, n.y, 36, WORLD.h - 36);
+      n.tx = saveNum(m.tx, n.x, 36, WORLD.w - 36);
+      n.ty = saveNum(m.ty, n.y, 36, WORLD.h - 36);
+      n.face = m.face < 0 ? -1 : 1;
+      n.line = Math.round(saveNum(m.line, 0, 0, 99));
+    });
+  }
+  if (d.pirate){
+    S.pirate.x = saveNum(d.pirate.x, S.pirate.x, 36, WORLD.w - 36);
+    S.pirate.y = saveNum(d.pirate.y, S.pirate.y, 36, WORLD.h - 36);
+    S.pirate.angle = saveNum(d.pirate.angle, S.pirate.angle, -Math.PI * 2, Math.PI * 2);
+  }
+  /* 读档不带战斗状态：海盗/海怪重新待命，避免一进来就挨打 */
+  S.pirate.aggro = false; S.pirate.chasing = false; S.pirate.cd = 2;
+  S.monsterPhase = "idle"; S.monsterCd = 2;
+  soundOn = d.soundOn !== false;
+  $("soundBtn").textContent = soundOn ? "声音开" : "声音关";
+  themeCache.key = -1; theme();
+  refreshTaskCard(); refreshStats();
+}
+function initSave(){
+  try{ shotMode = new URLSearchParams(location.search).has("shot"); }catch(e){ shotMode = false; }
+  if (shotMode) return;
+  parsedSave = readSave();
+  if (parsedSave) applySave(parsedSave); /* 封面背后就是存档现场 */
+  updateCoverSaveUI();
+}
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden) saveGame(false);
+});
+window.addEventListener("pagehide", function(){ saveGame(false); });
+window.addEventListener("beforeunload", function(){ saveGame(false); });
+
 
 /* ================= DOM ================= */
 var $ = function(id){ return document.getElementById(id); };
@@ -2168,6 +2363,12 @@ function drawMinimap(t){
 var keys={}, joyVec={x:0,y:0}, runTouch=false;
 window.addEventListener("keydown",function(e){
   var k=e.key.toLowerCase();
+  if ((e.ctrlKey||e.metaKey) && k==="s"){
+    e.preventDefault();
+    if (coverShown) toast("先开始或继续游戏，再存档");
+    else saveGame(true);
+    return;
+  }
   if (["arrowup","arrowdown","arrowleft","arrowright"," "].indexOf(k)>=0) e.preventDefault();
   if (k==="e" && !e.repeat) interact();
   keys[k]=true;
@@ -2208,6 +2409,10 @@ $("soundBtn").addEventListener("click",function(){
   if (soundOn) sndInteract();
 });
 $("restartBtn").addEventListener("click",restart);
+$("saveBtn").addEventListener("click",function(){
+  if (coverShown){ toast("先开始或继续游戏，再存档"); return; }
+  saveArmed=true; saveGame(true);
+});
 $("targetBtn").addEventListener("click",function(){
   var opts = carriedLetters().map(function(L){ return {id:L.id,name:L.island}; })
     .concat(activeQuests().map(function(q){ return {id:"quest:"+q.id,name:"支线·"+q.title}; }));
@@ -2253,7 +2458,8 @@ function restart(){
   closePanel(); hideDialog();
   resetState(); soundOn=keepSound; themeCache.key=-1;
   refreshTaskCard(); refreshStats();
-  toast("新的一天：去邮局接 5 封信，顺序你说了算");
+  saveArmed=true; saveGame(false); /* 新局立刻覆盖旧存档 */
+  toast("新的一天：去邮局接 5 封信，顺序你说了算（存档已更新）");
 }
 stageEl.addEventListener("touchmove",function(e){ e.preventDefault(); },{passive:false});
 
@@ -2824,6 +3030,9 @@ function frame(now){
       $("distChip").textContent=dirs[((di%8)+8)%8]+" "+Math.round(Math.hypot(S.px-t.x,S.py-t.y)/10)+" 米";
     }
   }
+  if (saveArmed && !coverShown && now-lastAutoSave>5000){
+    lastAutoSave=now; saveGame(false); /* 自动存档：每 5 秒 */
+  }
   render(now);
   requestAnimationFrame(frame);
 }
@@ -2831,14 +3040,47 @@ function frame(now){
 /* ================= 封面与截图预设 =================
    ?shot=start 封面 / play 乘艇 / dusk 黄昏 / night 夜晚 / market 集市 / end 结算 */
 var coverShown=true;
-function dismissCover(){
+function dismissCover(msg){
   if (!coverShown) return;
   coverShown=false; $("cover").classList.add("hide");
   S.startAt=performance.now()-S.elapsed*1000;
+  saveArmed=true; lastAutoSave=performance.now();
   sndBoat();
-  toast("去邮局接 5 封信，顺序自由；昼夜 8 分钟一轮");
+  toast(msg || (parsedSave
+    ? "已读取存档 · 第"+S.round+"轮 信件 "+S.deliveredCount+"/5 · 星贝 "+S.coins+"，继续投递"
+    : "去邮局接 5 封信，顺序自由；昼夜 8 分钟一轮"));
 }
-$("startBtn").addEventListener("click",dismissCover);
+$("startBtn").addEventListener("click",function(){
+  if (parsedSave){
+    dismissCover("已读取存档 · 第"+S.round+"轮 信件 "+S.deliveredCount+"/5 · 星贝 "+S.coins+"，继续投递");
+  } else {
+    dismissCover();
+    saveGame(false); /* 新局先落一份存档 */
+  }
+});
+var newGameConfirm=false, newGameTimer=null;
+$("newGameBtn").addEventListener("click",function(e){
+  e.stopPropagation();
+  if (!newGameConfirm){
+    newGameConfirm=true;
+    this.classList.add("confirm");
+    this.textContent="确认覆盖存档？";
+    toast("新游戏会覆盖当前存档，再点一次确认");
+    clearTimeout(newGameTimer);
+    var btn=this;
+    newGameTimer=setTimeout(function(){
+      newGameConfirm=false; btn.classList.remove("confirm"); btn.textContent="新游戏";
+    }, 3500);
+    return;
+  }
+  clearTimeout(newGameTimer); newGameConfirm=false;
+  var keepSound=soundOn;
+  clearSave();
+  resetState(); soundOn=keepSound; themeCache.key=-1; theme();
+  refreshTaskCard(); refreshStats(); updateCoverSaveUI();
+  dismissCover("新游戏开始：去邮局接 5 封信，顺序你说了算");
+  saveGame(false);
+});
 $("cover").addEventListener("pointerdown",function(e){ if(e.target.id==="cover") dismissCover(); });
 function applyShotPreset(){
   var q;
@@ -2882,6 +3124,7 @@ function applyShotPreset(){
 
 /* ================= 启动：先同步画一帧，首屏绝不空白 ================= */
 resize();
+initSave();
 applyShotPreset();
 refreshTaskCard();
 refreshStats();
