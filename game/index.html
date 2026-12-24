@@ -38,7 +38,7 @@
   }
   #taskName { font-size: 19px; font-weight: 800; color: #ffd9a8; margin-top: 6px; }
   #taskDesc { font-size: 13.5px; line-height: 1.45; color: #cfe9e0; margin-top: 2px; }
-  #taskMeta { display: flex; gap: 8px; margin-top: 7px; font-size: 12px; }
+  #taskMeta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; font-size: 12px; }
   .chip { background: rgba(127,216,196,.14); border: 1px solid rgba(127,216,196,.3); color: #a9e6d2; border-radius: 999px; padding: 3px 10px; font-weight: 700; white-space: nowrap; }
   .chip b { color: #ffb066; }
   #mapCard { flex: none; margin-left: auto; width: 205px; padding: 8px 10px 9px; display: flex; flex-direction: column; }
@@ -86,6 +86,13 @@
     background:linear-gradient(180deg,#ffa04d,#f2761b);
     box-shadow:0 14px 32px rgba(242,118,27,.5), inset 0 1px 2px rgba(255,255,255,.65); }
   #startBtn:active { transform:scale(.96); }
+  #chapRow { display:flex; gap:8px; margin:0 0 14px; max-width:640px; width:100%; justify-content:center; }
+  .chapBtn { flex:1; min-height:64px; border-radius:16px; cursor:pointer; font-family:inherit;
+    background:rgba(6,44,54,.78); border:1.5px solid rgba(127,216,196,.45); color:#d9f4ea;
+    padding:8px 6px; font-size:15px; font-weight:900; letter-spacing:.06em; }
+  .chapBtn small { display:block; margin-top:3px; font-size:11px; font-weight:700; color:#8fd8c4; letter-spacing:.02em; line-height:1.35; }
+  .chapBtn.sel { border-color:#ffb066; background:rgba(120,52,10,.82); color:#fff; box-shadow:0 8px 22px rgba(242,118,27,.4); }
+  .chapBtn.locked { opacity:.55; }
   #cover .keys { margin-top:12px; font-size:12px; color:#a9e6d2; letter-spacing:.06em;
     text-shadow:0 2px 8px rgba(0,25,35,.9); }
   @media (max-height:560px){ #cover h1{font-size:40px} #cover .sub{display:none} }
@@ -112,7 +119,8 @@
   .settleStats div { flex: 1; background: rgba(127,216,196,.12); border: 1px solid rgba(127,216,196,.28); border-radius: 14px; padding: 10px 4px; }
   .settleStats b { display: block; font-size: 20px; color: #ffd9a8; }
   .settleStats span { font-size: 12px; color: #a9e6d2; }
-  .settleBtns { display: flex; gap: 10px; }
+  .settleBtns { display: flex; flex-wrap: wrap; gap: 10px; }
+  #nextBtn { background: linear-gradient(180deg,#ffa04d,#f2761b); color:#fff; box-shadow:0 8px 20px rgba(242,118,27,.4); flex-basis:100%; }
   .settleBtns button { flex: 1; min-height: 50px; border-radius: 999px; border: none; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; }
   #roamBtn { background: linear-gradient(180deg,#ff9a3d,#f2761b); color: #fff; box-shadow: 0 8px 20px rgba(242,118,27,.4); }
   #againBtn { background: rgba(127,216,196,.16); color: #d9f4ea; border: 1px solid rgba(127,216,196,.45); }
@@ -167,8 +175,10 @@
   }
   @media (max-width: 640px) {
     #app { gap: 7px; padding: 8px 8px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
-    .gameTitle { font-size: 18px; }
-    #taskPill { font-size: 13px; padding: 5px 11px; }
+    .gameTitle { font-size: 16px; letter-spacing: .06em; }
+    .gameTitle small { display: none; }
+    #taskPill { font-size: 11.5px; padding: 4px 8px; white-space: nowrap; }
+    .taskTop { gap: 6px; }
     #taskName { font-size: 17px; margin-top: 4px; }
     #taskDesc { font-size: 12.5px; }
     #mapCard { width: 126px; margin-left: 0; padding: 7px 8px 8px; }
@@ -181,6 +191,22 @@
     #hint .kbd { display: none; }
     .miniBtns button { padding: 0 11px; font-size: 12.5px; }
     #taskCard { flex: 1 1 auto; }
+    #cover { padding: 12px 12px 14px; justify-content: center; }
+    #cover .kicker { display: none; }
+    #cover h1 { font-size: 40px; }
+    #cover .slogan { font-size: 16px; margin: 6px 0 2px; }
+    #cover .sub { font-size: 12px; margin-bottom: 10px; }
+    #chapRow { gap: 6px; margin-bottom: 10px; }
+    .chapBtn { min-height: 58px; font-size: 13px; padding: 6px 3px; border-radius: 13px; }
+    .chapBtn small { font-size: 10px; }
+    #startBtn { min-height: 50px; font-size: 17px; padding: 0 36px; }
+    #cover .keys { margin-top: 8px; font-size: 11px; }
+    #stats { overflow: hidden; }
+    .miniBtns { flex-wrap: wrap; gap: 6px; }
+    .miniBtns button { padding: 0 9px; font-size: 12px; min-height: 34px; }
+    #joy { width: 96px; height: 96px; }
+    #eBtn { min-width: 94px; }
+    footer { gap: 8px; }
   }
   @media (max-height: 560px) {
     #taskDesc, #hint { display: none; }
@@ -202,10 +228,11 @@
       <div id="taskMeta">
         <span class="chip" id="modeChip">步行</span>
         <span class="chip">目标 <b id="distChip">—</b></span>
+        <span class="chip" id="hazardChip">集齐 5 枚星贝解锁小艇加速</span>
       </div>
     </section>
     <section class="card" id="mapCard" aria-label="小地图">
-      <div class="mapTop"><span>雾海群岛</span><span>清晨</span></div>
+      <div class="mapTop"><span>雾海群岛</span><span id="phaseLabel">清晨</span></div>
       <canvas id="minimap"></canvas>
     </section>
   </header>
@@ -217,22 +244,28 @@
       <div class="kicker">MIST ISLES COURIER</div>
       <h1>雾屿<em>邮差</em></h1>
       <p class="slogan">每一封信，都有归宿</p>
-      <p class="sub">乘小艇穿过清晨雾海，把三封信送到三座岛上</p>
-      <button id="startBtn" type="button">开始投递</button>
+      <p class="sub" id="coverSub">三章航程：清晨教学 · 黄昏礁石逆风限时 · 夜晚浓雾星贝门槛</p>
+      <div id="chapRow" role="group" aria-label="章节选择">
+        <button class="chapBtn sel" type="button" data-ch="0">第一章 · 清晨邮局<small>教学航线 · 无礁石无风浪</small></button>
+        <button class="chapBtn locked" type="button" data-ch="1">第二章 · 黄昏风车<small>未解锁 · 礁石航道 / 逆风 / 限时</small></button>
+        <button class="chapBtn locked" type="button" data-ch="2">第三章 · 夜晚灯塔<small>未解锁 · 浓雾夜航 / 星贝门槛</small></button>
+      </div>
+      <button id="startBtn" type="button">开始第一章</button>
       <div class="keys">摇杆 / WASD 移动 · E 互动 · Shift 疾跑</div>
     </div>
     <div id="toast" role="status"></div>
     <div id="settle" aria-label="结算">
       <div class="settleCard">
         <div class="stamp" id="gradeStamp">S</div>
-        <h2>今日邮件全部送达</h2>
+        <h2 id="settleTitle">本章邮件全部送达</h2>
         <p id="settleText">雾海的每一封信，都找到了它的岛。</p>
         <div class="settleStats">
           <div><b id="stTime">00:00</b><span>用时</span></div>
-          <div><b id="stShell">0 / 10</b><span>星贝</span></div>
+          <div><b id="stShell">0 / 14</b><span>星贝</span></div>
           <div><b id="stGrade">S</b><span>评级</span></div>
         </div>
         <div class="settleBtns">
+          <button id="nextBtn" type="button">下一章</button>
           <button id="roamBtn" type="button">继续漫游</button>
           <button id="againBtn" type="button">再来一局</button>
         </div>
@@ -243,10 +276,11 @@
   <footer>
     <div id="joy" aria-label="移动摇杆"><div id="knob"></div></div>
     <div id="stats">
-      <div class="row"><span>星贝 <b id="shellCount">0 / 10</b></span><span>用时 <b id="timer">00:00</b></span></div>
+      <div class="row"><span>星贝 <b id="shellCount">0 / 14</b></span><span>用时 <b id="timer">00:00</b></span></div>
       <div id="progressWrap"><div id="progressBar"></div></div>
       <div id="hint">摇杆移动 · E 互动<span class="kbd"> · WASD 移动 · Shift 疾跑 · E 互动</span></div>
       <div class="miniBtns">
+        <button id="chapBtn" type="button">章节</button>
         <button id="soundBtn" type="button">声音开</button>
         <button id="restartBtn" type="button">重新开始</button>
       </div>
@@ -260,7 +294,7 @@
 <script>
 "use strict";
 /* ================= 世界数据 ================= */
-var WORLD = { w: 1900, h: 1500 };
+var WORLD = { w: 1900, h: 1950 };
 var ISLANDS = [
   { x:460,  y:520,  rx:370, ry:300, name:"邮局主岛", grass:"#57b96a", grass2:"#3f9e57" },
   { x:1450, y:380,  rx:320, ry:260, name:"灯塔岛",   grass:"#5cb877", grass2:"#439e5e" },
@@ -268,10 +302,12 @@ var ISLANDS = [
   { x:500,  y:1180, rx:350, ry:260, name:"珊瑚岛",   grass:"#5ab573", grass2:"#3f9e5f" },
   { x:955,  y:290,  rx:95,  ry:68,  name:"", grass:"#5cb877", grass2:"#439e5e" },
   { x:955,  y:770,  rx:115, ry:80,  name:"", grass:"#63bd6d", grass2:"#47a35c" },
-  { x:955,  y:1260, rx:95,  ry:65,  name:"", grass:"#5ab573", grass2:"#3f9e5f" }
+  { x:955,  y:1260, rx:95,  ry:65,  name:"", grass:"#5ab573", grass2:"#3f9e5f" },
+  { x:520,  y:1720, rx:340, ry:210, name:"暮云岛", grass:"#6ab86a", grass2:"#4c9e58" },
+  { x:1450, y:1720, rx:330, ry:210, name:"星礁岛", grass:"#5cb894", grass2:"#3f9e78" }
 ];
 var POST_OFFICE = { x:400, y:425 };
-var TASKS = [
+var CH1_TASKS = [
   { name:"在邮局接信",     desc:"前往邮局总部柜台，按 E 领取今日的雾海邮件。", x:445,  y:492,  act:"接信", done:"已领取三封雾海邮件，去东南码头上小艇。" },
   { name:"送往灯塔岛",     desc:"乘小艇向东北航行，把信交给灯塔守望人。",     x:1395, y:395,  act:"投递", done:"守望人收下了信，灯塔的光更亮了。" },
   { name:"送往风车岛",     desc:"向南航行到风车岛，把信交给面包师阿麦。",     x:1405, y:1065, act:"投递", done:"阿麦回赠了一块热面包，下一站珊瑚岛。" },
@@ -280,24 +316,59 @@ var TASKS = [
 ];
 var SHELL_SPOTS = [
   [215,665],[700,395],[955,290],[1245,545],[1665,300],
-  [955,770],[1240,1225],[1690,1135],[955,1260],[300,1305]
+  [955,770],[1150,1350],[1690,1135],[955,1260],[300,1305],
+  [330,1810],[790,1700],[1180,1700],[1620,1830]
 ];
+/* 礁石航道（第二章起出现）：撞上船速大减并计入评级 */
+var REEFS = [
+  {x:820,y:300,r:30},{x:1090,y:300,r:34},{x:820,y:905,r:36},{x:1095,y:905,r:30},
+  {x:300,y:1505,r:34},{x:700,y:1505,r:40},{x:955,y:1460,r:32},{x:1220,y:1505,r:40},
+  {x:1650,y:1505,r:34},{x:955,y:1680,r:38},{x:955,y:1060,r:28}
+];
+/* ================= 三章 ================= */
+var CHAPTERS = [
+  { name:"第一章 · 清晨邮局", phase:"清晨", timeLimit:0, parS:150, parA:240, shellS:5,
+    spawn:{x:562,y:632}, boat:{x:752,y:752}, boatAngle:-2.25,
+    intro:"第一章：沿橙色路线去邮局柜台，按 E 接信",
+    tasks:CH1_TASKS },
+  { name:"第二章 · 黄昏风车", phase:"黄昏", timeLimit:270, parS:170, parA:250, shellS:6,
+    spawn:{x:1405,y:1095}, boat:{x:1215,y:1255}, boatAngle:2.6,
+    intro:"第二章：限时 4 分 30 秒！避开礁石，当心逆风推船",
+    tasks:[
+      { name:"在风车岛接急件", desc:"黄昏的急件到了：去面包房门口按 E 接件，随后乘艇南下。", x:1405, y:1065, act:"接急件", done:"急件在手，限时开始——穿过礁石航道去暮云岛！" },
+      { name:"限时送往暮云岛", desc:"向西南穿礁石航道，逆风会把小艇推偏，撞礁会大减速。", x:520, y:1730, act:"投递", done:"暮云驿站收下了急件，还有一封转星礁岛。" },
+      { name:"转送星礁岛", desc:"向东横渡南雾海，礁石密布，疾跑加速前先看清航道。", x:1450, y:1730, act:"投递", done:"观星台回了回执，赶在天黑前回风车岛。" },
+      { name:"回风车岛交回执", desc:"向北返航，逆风最强的一段——集齐 5 枚星贝可解锁加速。", x:1405, y:1065, act:"交回执", done:"" }
+    ] },
+  { name:"第三章 · 夜晚灯塔", phase:"夜晚", timeLimit:0, parS:210, parA:320, shellS:8,
+    spawn:{x:1395,y:430}, boat:{x:1225,y:585}, boatAngle:2.2,
+    intro:"第三章：夜雾浓重视野缩小，靠灯塔光柱与箭头指引",
+    tasks:[
+      { name:"在灯塔接夜信", desc:"去灯塔下按 E 接夜信。夜里只能看清身边一圈，跟着箭头走。", x:1395, y:395, act:"接夜信", done:"夜信在手，向南夜航星礁岛，沿途多集星贝。" },
+      { name:"夜航星礁岛", desc:"纵贯雾海向南，礁石藏在黑暗里，靠近才看得见。", x:1450, y:1730, act:"投递", done:"观星台点亮了航标灯，下一站暮云岛。" },
+      { name:"暮云岛点亮航标", desc:"向西去暮云岛，集齐至少 6 枚星贝才能点亮航标。", x:520, y:1730, act:"点亮航标", needShells:6, done:"航标亮起，带最终回执回灯塔。" },
+      { name:"回灯塔交最终回执", desc:"向东北返航灯塔，灯塔光柱就是你的方向。", x:1395, y:395, act:"交回执", done:"" }
+    ] }
+];
+var TASKS = CH1_TASKS;
+var unlockedChapter = 0, selectedChapter = 0, bestGrades = [null,null,null];
 /* 确定性随机，保证每局地貌一致 */
 function rng(seed){ return function(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }; }
 var TREES = [], FLOWERS = [], ROCKS = [];
 (function scatter(){
   var r = rng(20261224);
   ISLANDS.forEach(function(isl, idx){
-    var n = idx < 4 ? 26 : 5;
+    var n = isl.rx > 200 ? 26 : 5;
     for (var i=0;i<n;i++){
       var a=r()*Math.PI*2, d=0.35+r()*0.55;
       var x=isl.x+Math.cos(a)*isl.rx*d, y=isl.y+Math.sin(a)*isl.ry*d;
       if (Math.hypot(x-POST_OFFICE.x,y-POST_OFFICE.y)<150) continue;
       if (Math.hypot(x-1510,y-300)<120 || Math.hypot(x-1540,y-985)<130) continue;
       if (Math.hypot(x-470,y-1100)<150) continue;
+      if (Math.hypot(x-520,y-1650)<150 || Math.hypot(x-1450,y-1650)<150) continue;
       TREES.push({x:x,y:y,s:0.8+r()*0.55,hue:r()});
     }
-    for (var j=0;j<(idx<4?34:8);j++){
+    for (var j=0;j<(isl.rx>200?34:8);j++){
       var a2=r()*Math.PI*2, d2=0.15+r()*0.72;
       FLOWERS.push({x:isl.x+Math.cos(a2)*isl.rx*d2, y:isl.y+Math.sin(a2)*isl.ry*d2, c:["#ffd166","#ff8fab","#ffffff","#ffa04d"][Math.floor(r()*4)]});
     }
@@ -310,11 +381,15 @@ var TREES = [], FLOWERS = [], ROCKS = [];
 
 /* ================= 状态 ================= */
 var S;
-function resetState(){
+function resetState(ch){
+  ch = ch || 0;
+  var c = CHAPTERS[ch];
+  TASKS = c.tasks;
   S = {
-    stage: 0, mode: "walk", roam: false, finished: false,
-    px: 562, py: 632, vx: 0, vy: 0, face: 1, walkPhase: 0, moving: false,
-    bx: 752, by: 752, bAngle: -2.25, wake: [],
+    chapter: ch, stage: 0, mode: "walk", roam: false, finished: false,
+    hits: 0, reefCd: 0, warned: false,
+    px: c.spawn.x, py: c.spawn.y, vx: 0, vy: 0, face: 1, walkPhase: 0, moving: false,
+    bx: c.boat.x, by: c.boat.y, bAngle: c.boatAngle, wake: [],
     shells: SHELL_SPOTS.map(function(p){ return {x:p[0], y:p[1], got:false}; }),
     shellGot: 0, startAt: performance.now(), elapsed: 0, finalTime: 0,
     prompt: null, toastUntil: 0
@@ -378,7 +453,7 @@ function findLanding(){
         var cand={x:x+ca*18, y:y+sa*18, d:t};
         if (!isLand(cand.x,cand.y)) cand={x:x,y:y,d:t};
         if (!bestAny || t<bestAny.d) bestAny=cand;
-        if (islandIndexAt(x,y)<4 && (!bestBig || t<bestBig.d)) bestBig=cand;
+        if (ISLANDS[islandIndexAt(x,y)].rx>200 && (!bestBig || t<bestBig.d)) bestBig=cand;
         break;
       }
     }
@@ -418,20 +493,39 @@ function fmtTime(sec){
   return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
 }
 function refreshTaskCard(){
+  $("phaseLabel").textContent = CHAPTERS[S.chapter].phase;
   if (S.roam){
-    $("taskPill").textContent="自由漫游";
+    $("taskPill").textContent=["第一章","第二章","第三章"][S.chapter]+" · 漫游";
     $("taskName").textContent="雾海漫游中";
     $("taskDesc").textContent="邮件已全部送达。乘小艇逛逛群岛，集齐星贝，或重新开始一局。";
   } else {
     var t=TASKS[S.stage];
-    $("taskPill").textContent="任务 "+(S.stage+1)+" / 5";
+    $("taskPill").textContent=["第一章","第二章","第三章"][S.chapter]+" · 任务 "+(S.stage+1)+" / "+TASKS.length;
     $("taskName").textContent=t.name;
     $("taskDesc").textContent=t.desc;
   }
-  $("progressBar").style.width = (S.roam?100:S.stage*20)+"%";
+  $("progressBar").style.width = (S.roam?100:Math.round(S.stage/TASKS.length*100))+"%";
+}
+function windVec(t){
+  if (S.chapter!==1) return {x:0,y:0,ang:0,str:0};
+  var ang = 2.65 + Math.sin(t*0.00007)*0.85;              /* 以西风为主，缓缓转向 */
+  var str = 62 + 48*Math.max(0,Math.sin(t*0.00045));      /* 阵风 */
+  return {x:Math.cos(ang)*str, y:Math.sin(ang)*str, ang:ang, str:str};
 }
 function refreshStats(){
-  $("shellCount").textContent = S.shellGot+" / 10";
+  $("shellCount").textContent = S.shellGot+" / "+S.shells.length;
+  var hz = $("hazardChip"), c = CHAPTERS[S.chapter];
+  if (S.chapter===1 && !S.finished){
+    var left = Math.max(0, c.timeLimit - S.elapsed);
+    var w = windVec(performance.now());
+    var dirs=["→","↘","↓","↙","←","↖","↑","↗"];
+    var di=((Math.round(w.ang/(Math.PI/4))%8)+8)%8;
+    hz.innerHTML = "剩余 <b>"+fmtTime(left)+"</b> · 风 "+dirs[di]+(w.str>92?" 阵风":"")+" · 撞礁 "+S.hits;
+  } else if (S.chapter===2){
+    hz.innerHTML = "夜雾 · 星贝门槛 <b>"+Math.min(S.shellGot,6)+" / 6</b> · 撞礁 "+S.hits;
+  } else {
+    hz.textContent = S.shellGot>=5 ? "小艇加速已解锁（疾跑）" : "集齐 5 枚星贝解锁小艇加速";
+  }
   $("timer").textContent = fmtTime(S.finished?S.finalTime:S.elapsed);
   $("modeChip").textContent = S.mode==="boat" ? "乘艇航行" : "步行";
 }
@@ -653,6 +747,34 @@ function drawCoralHouses(){
   });
   labelPill(x,y-84,"珊瑚岛渔村",false);
 }
+function drawSouthStation(x,y,roof,label){
+  ellipse(x,y+72,126,20,"rgba(0,60,30,.26)");
+  rr(x-86,y-24,172,96,10,"#fff4e0"); ctx.strokeStyle="rgba(160,110,60,.35)"; ctx.lineWidth=2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x-100,y-20); ctx.lineTo(x,y-84); ctx.lineTo(x+100,y-20); ctx.closePath();
+  ctx.fillStyle=roof; ctx.fill(); ctx.strokeStyle="rgba(90,50,20,.35)"; ctx.stroke();
+  rr(x-18,y+24,36,48,6,"#7a4f2c");
+  rr(x-70,y+8,32,36,5,"#ffd98f"); rr(x+38,y+8,32,36,5,"#ffd98f");
+  ctx.strokeStyle="#fff"; ctx.lineWidth=3; ctx.strokeRect(x-70,y+8,32,36); ctx.strokeRect(x+38,y+8,32,36);
+  drawEnvelope(x,y-44,.9,0);
+  labelPill(x,y-116,label,false);
+}
+function drawReefs(t){
+  if (S.chapter<1) return;
+  REEFS.forEach(function(rf){
+    if (rf.x<view.camX-80||rf.x>view.camX+view.w+80||rf.y<view.camY-80||rf.y>view.camY+view.h+80) return;
+    var foam=1+Math.sin(t*0.003+rf.x)*0.08;
+    ctx.beginPath(); ctx.ellipse(rf.x,rf.y+6,rf.r*1.45*foam,rf.r*0.72*foam,0,0,Math.PI*2);
+    ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.lineWidth=3.4; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(rf.x,rf.y,rf.r,rf.r*0.66,0,0,Math.PI*2);
+    ctx.fillStyle="#5d6e72"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(rf.x-rf.r*.7,rf.y+rf.r*.3); ctx.lineTo(rf.x-rf.r*.15,rf.y-rf.r*.85);
+    ctx.lineTo(rf.x+rf.r*.45,rf.y-rf.r*.35); ctx.lineTo(rf.x+rf.r*.75,rf.y+rf.r*.3); ctx.closePath();
+    ctx.fillStyle="#7d9296"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(rf.x-rf.r*.15,rf.y-rf.r*.85); ctx.lineTo(rf.x+rf.r*.45,rf.y-rf.r*.35);
+    ctx.lineTo(rf.x,rf.y-rf.r*.1); ctx.closePath();
+    ctx.fillStyle="#a9bfc2"; ctx.fill();
+  });
+}
 function drawShell(sh,t){
   if (sh.got) return;
   var bob=Math.sin(t*0.004+sh.x)*3;
@@ -808,12 +930,13 @@ function drawRoute(t){
 /* 冷青薄雾带：低透明、慢漂移，压在实体之上但不糊画面 */
 function drawMist(t){
   ctx.save();
-  for (var i=0;i<7;i++){
+  var mistN=7+S.chapter*3, mistA=[0.13,0.19,0.30][S.chapter];
+  for (var i=0;i<mistN;i++){
     var mx=((i*337 + t*0.008*(1+i%3)) % (WORLD.w+520)) - 260;
     var my=120+i*195+Math.sin(t*0.0004+i*2.1)*22;
     if (mx<view.camX-340||mx>view.camX+view.w+340||my<view.camY-90||my>view.camY+view.h+90) continue;
     var g=ctx.createRadialGradient(mx,my,10,mx,my,300);
-    g.addColorStop(0,"rgba(214,246,244,.13)"); g.addColorStop(1,"rgba(214,246,244,0)");
+    g.addColorStop(0,"rgba(214,246,244,"+mistA+")"); g.addColorStop(1,"rgba(214,246,244,0)");
     ctx.fillStyle=g;
     ctx.beginPath(); ctx.ellipse(mx,my,300,52,0,0,Math.PI*2); ctx.fill();
   }
@@ -877,7 +1000,40 @@ function render(t){
   drawDock(1292,528,1236,576);
   drawDock(1302,1188,1246,1232);
   drawDock(742,1288,796,1332);
+  drawReefs(t);
   S.shells.forEach(function(sh){ drawShell(sh,t); });
+  /* 礁石碰撞：推开 + 大减速 + 计入评级 */
+  if (S.reefCd>0) S.reefCd-=dt;
+  if (S.mode==="boat" && S.chapter>=1){
+    for (var ri=0;ri<REEFS.length;ri++){
+      var rf=REEFS[ri], rd=Math.hypot(S.bx-rf.x,S.by-rf.y);
+      if (rd<rf.r+24 && rd>0.01){
+        var push=(rf.r+24-rd);
+        S.bx+=(S.bx-rf.x)/rd*push; S.by+=(S.by-rf.y)/rd*push;
+        S.px=S.bx; S.py=S.by;
+        S.vx*=-0.22; S.vy*=-0.22;
+        if (S.reefCd<=0){
+          S.hits++; S.reefCd=1.4;
+          beep(140,.3,"triangle",.12); beep(98,.4,"sine",.1,.05);
+          toast("撞上礁石！船速大减（第 "+S.hits+" 次，影响评级）");
+          refreshStats();
+        }
+        break;
+      }
+    }
+  }
+  /* 第二章限时 */
+  if (!coverShown && !S.finished && CHAPTERS[S.chapter].timeLimit){
+    var remain=CHAPTERS[S.chapter].timeLimit-S.elapsed;
+    if (remain<=30 && remain>0 && !S.warned){ S.warned=true; toast("只剩 30 秒！全速返航"); beep(880,.2,"sine",.1); }
+    if (remain<=0){
+      toast("超时了，黄昏急件作废——本章重开");
+      beep(196,.5,"sine",.12);
+      startChapter(S.chapter);
+      requestAnimationFrame(frame);
+      return;
+    }
+  }
   /* 艇尾浪花 */
   S.wake.forEach(function(w){
     ctx.globalAlpha=w.a;
@@ -892,6 +1048,8 @@ function render(t){
   ents.push({y:396,f:function(){ drawLighthouse(t); }});
   ents.push({y:1077,f:function(){ drawWindmill(t); }});
   ents.push({y:1172,f:function(){ drawCoralHouses(); }});
+  ents.push({y:1722,f:function(){ drawSouthStation(520,1650,"#e07b39","暮云驿站"); }});
+  ents.push({y:1722,f:function(){ drawSouthStation(1450,1650,"#3f7f9e","星礁观星台"); }});
   if (S.mode==="boat"){
     ents.push({y:S.by+30,f:function(){
       drawBoat(S.bx,S.by,S.bAngle,t,true);
@@ -921,6 +1079,25 @@ function render(t){
     labelPill(S.px,S.py-104,S.prompt.label,true);
   }
   ctx.restore();
+  if (S.chapter===1){
+    ctx.fillStyle="rgba(255,116,40,.13)"; ctx.fillRect(0,0,view.cw,view.ch);
+    var dg=ctx.createRadialGradient(view.cw/2,view.ch*0.32,60,view.cw/2,view.ch*0.32,view.cw*0.75);
+    dg.addColorStop(0,"rgba(255,170,80,.16)"); dg.addColorStop(1,"rgba(70,20,60,.20)");
+    ctx.fillStyle=dg; ctx.fillRect(0,0,view.cw,view.ch);
+  } else if (S.chapter===2){
+    var psx=(S.px-view.camX)*view.scale, psy=(S.py-view.camY)*view.scale;
+    var vis=Math.min(view.cw,view.ch)*0.44;
+    var ng=ctx.createRadialGradient(psx,psy,vis*0.35,psx,psy,vis*1.55);
+    ng.addColorStop(0,"rgba(3,12,28,0)");
+    ng.addColorStop(0.55,"rgba(3,12,28,.38)");
+    ng.addColorStop(1,"rgba(2,8,22,.86)");
+    ctx.fillStyle=ng; ctx.fillRect(0,0,view.cw,view.ch);
+    /* 灯塔方向的光晕提示：朝灯塔一侧微微发亮 */
+    var lx=(1510-view.camX)*view.scale, ly=(132-view.camY)*view.scale;
+    var lg2=ctx.createRadialGradient(lx,ly,4,lx,ly,190);
+    lg2.addColorStop(0,"rgba(255,214,130,.5)"); lg2.addColorStop(1,"rgba(255,214,130,0)");
+    ctx.fillStyle=lg2; ctx.beginPath(); ctx.arc(lx,ly,190,0,Math.PI*2); ctx.fill();
+  }
   drawEdgeArrow(t);
   drawMinimap(t);
 }
@@ -930,35 +1107,39 @@ function drawMinimap(t){
   var g=mctx.createLinearGradient(0,0,0,h);
   g.addColorStop(0,"#14a3a8"); g.addColorStop(1,"#0a5f7d");
   mctx.fillStyle=g; mctx.fillRect(0,0,w,h);
-  var sx=w/WORLD.w, sy=h/WORLD.h;
+  var s=Math.min(w/WORLD.w,h/WORLD.h), ox=(w-WORLD.w*s)/2, oy=(h-WORLD.h*s)/2;
   ISLANDS.forEach(function(isl){
-    mctx.beginPath(); mctx.ellipse(isl.x*sx,isl.y*sy,isl.rx*sx*1.05,isl.ry*sy*1.05,0,0,Math.PI*2);
+    mctx.beginPath(); mctx.ellipse(ox+isl.x*s,oy+isl.y*s,isl.rx*s*1.05,isl.ry*s*1.05,0,0,Math.PI*2);
     mctx.fillStyle="#f4dc9f"; mctx.fill();
-    mctx.beginPath(); mctx.ellipse(isl.x*sx,isl.y*sy,isl.rx*sx*.86,isl.ry*sy*.84,0,0,Math.PI*2);
+    mctx.beginPath(); mctx.ellipse(ox+isl.x*s,oy+isl.y*s,isl.rx*s*.86,isl.ry*s*.84,0,0,Math.PI*2);
     mctx.fillStyle=isl.grass; mctx.fill();
   });
+  if (S.chapter>=1){
+    mctx.fillStyle="#5d6e72";
+    REEFS.forEach(function(rf){ mctx.beginPath(); mctx.arc(ox+rf.x*s,oy+rf.y*s,2.6,0,Math.PI*2); mctx.fill(); });
+  }
   var pts=routePoints();
   if (pts){
     mctx.strokeStyle="#f2761b"; mctx.lineWidth=2.4; mctx.setLineDash([5,4]);
     mctx.lineDashOffset=-t*0.02; mctx.beginPath();
-    mctx.moveTo(pts[0].x*sx,pts[0].y*sy);
-    for (var i=1;i<pts.length;i++) mctx.lineTo(pts[i].x*sx,pts[i].y*sy);
+    mctx.moveTo(ox+pts[0].x*s,oy+pts[0].y*s);
+    for (var i=1;i<pts.length;i++) mctx.lineTo(ox+pts[i].x*s,oy+pts[i].y*s);
     mctx.stroke(); mctx.setLineDash([]);
     var goal=TASKS[S.stage];
-    mctx.beginPath(); mctx.arc(goal.x*sx,goal.y*sy,5+Math.sin(t*0.006)*1.4,0,Math.PI*2);
+    mctx.beginPath(); mctx.arc(ox+goal.x*s,oy+goal.y*s,5+Math.sin(t*0.006)*1.4,0,Math.PI*2);
     mctx.fillStyle="#f2761b"; mctx.fill();
     mctx.strokeStyle="#fff"; mctx.lineWidth=1.8; mctx.stroke();
   }
   /* 小艇 */
-  mctx.save(); mctx.translate(S.bx*sx,S.by*sy); mctx.rotate(S.bAngle+Math.PI/2);
+  mctx.save(); mctx.translate(ox+S.bx*s,oy+S.by*s); mctx.rotate(S.bAngle+Math.PI/2);
   mctx.beginPath(); mctx.moveTo(0,-6); mctx.lineTo(4,5); mctx.lineTo(-4,5); mctx.closePath();
   mctx.fillStyle="#ffb066"; mctx.fill(); mctx.strokeStyle="#fff"; mctx.lineWidth=1.2; mctx.stroke();
   mctx.restore();
   /* 玩家 */
-  mctx.beginPath(); mctx.arc(S.px*sx,S.py*sy,5,0,Math.PI*2);
+  mctx.beginPath(); mctx.arc(ox+S.px*s,oy+S.py*s,5,0,Math.PI*2);
   mctx.fillStyle="#fff"; mctx.fill();
   mctx.strokeStyle="#0a5c52"; mctx.lineWidth=2.4; mctx.stroke();
-  mctx.beginPath(); mctx.arc(S.px*sx,S.py*sy,2,0,Math.PI*2);
+  mctx.beginPath(); mctx.arc(ox+S.px*s,oy+S.py*s,2,0,Math.PI*2);
   mctx.fillStyle="#f2761b"; mctx.fill();
 }
 
@@ -1011,14 +1192,42 @@ $("roamBtn").addEventListener("click",function(){
   $("settle").classList.remove("show");
   toast("自由漫游：靠近小艇按 E 即可反复上下艇");
 });
-function restart(){
+function updateChapterUI(){
+  var btns=document.querySelectorAll(".chapBtn");
+  btns.forEach(function(b){
+    var ch=+b.getAttribute("data-ch");
+    b.classList.toggle("sel", ch===selectedChapter);
+    b.classList.toggle("locked", ch>unlockedChapter);
+    var small=b.querySelector("small");
+    var descs=["教学航线 · 无礁石无风浪","礁石航道 / 逆风 / 限时 4:30","浓雾夜航 / 星贝门槛 6"];
+    small.textContent=(ch>unlockedChapter?"未解锁 · ":"")+(bestGrades[ch]?"最佳评级 "+bestGrades[ch]+" · ":"")+descs[ch];
+  });
+  $("startBtn").textContent="开始"+["第一章","第二章","第三章"][selectedChapter];
+}
+function startChapter(ch){
+  selectedChapter=ch;
   var keepSound=soundOn;
   coverShown=false; $("cover").classList.add("hide");
-  resetState(); soundOn=keepSound;
+  resetState(ch); soundOn=keepSound;
   $("settle").classList.remove("show");
-  refreshTaskCard(); refreshStats();
-  toast("新的一天，雾海邮件等你出发");
+  refreshTaskCard(); refreshStats(); updateChapterUI();
+  toast(CHAPTERS[ch].intro);
 }
+function restart(){ startChapter(S.chapter); }
+document.querySelectorAll(".chapBtn").forEach(function(b){
+  b.addEventListener("click",function(){
+    var ch=+b.getAttribute("data-ch");
+    if (ch>unlockedChapter){ toast("先通关上一章，才能解锁这一章"); beep(220,.18,"sine",.08); return; }
+    selectedChapter=ch; updateChapterUI(); sndInteract();
+  });
+});
+$("chapBtn").addEventListener("click",function(){
+  selectedChapter=S.chapter; coverShown=true;
+  $("cover").classList.remove("hide"); updateChapterUI();
+});
+$("nextBtn").addEventListener("click",function(){
+  if (S.chapter<2) startChapter(S.chapter+1);
+});
 stageEl.addEventListener("touchmove",function(e){ e.preventDefault(); },{passive:false});
 
 /* ================= 互动逻辑 ================= */
@@ -1060,18 +1269,32 @@ function interact(){
 }
 function completeTask(){
   var t=TASKS[S.stage];
+  if (t.needShells && S.shellGot<t.needShells){
+    beep(262,.22,"sine",.09);
+    toast("星贝不够：还差 "+(t.needShells-S.shellGot)+" 枚，沿途金色星贝收集后再来");
+    return;
+  }
   sndInteract();
   if (S.stage>=TASKS.length-1){
     S.finished=true; S.roam=true;
     S.finalTime=S.elapsed;
-    var grade = (S.finalTime<=300 && S.shellGot>=5) ? "S" : (S.finalTime<=480 ? "A" : "B");
+    var c=CHAPTERS[S.chapter];
+    var grade = (S.finalTime<=c.parS && S.shellGot>=c.shellS && S.hits<=1) ? "S"
+              : (S.finalTime<=c.parA ? "A" : "B");
+    var rank={S:3,A:2,B:1};
+    if (!bestGrades[S.chapter] || rank[grade]>rank[bestGrades[S.chapter]]) bestGrades[S.chapter]=grade;
+    if (S.chapter<2) unlockedChapter=Math.max(unlockedChapter,S.chapter+1);
+    $("settleTitle").textContent=c.name+" · 送达";
+    $("nextBtn").style.display=S.chapter<2?"":"none";
+    if (S.chapter<2) $("nextBtn").textContent="下一章："+CHAPTERS[S.chapter+1].name.split("· ")[1];
+    updateChapterUI();
     $("gradeStamp").textContent=grade;
     $("stGrade").textContent=grade;
     $("stTime").textContent=fmtTime(S.finalTime);
-    $("stShell").textContent=S.shellGot+" / 10";
+    $("stShell").textContent=S.shellGot+" / "+S.shells.length;
     $("settleText").textContent = grade==="S"
-      ? "又快又稳，雾海最佳邮差就是你。继续漫游集齐星贝吧。"
-      : "雾海的每一封信，都找到了它的岛。继续漫游或再来一局。";
+      ? "又快又稳，雾海最佳邮差就是你。"+(S.chapter<2?"下一章难度升级，敢来吗？":"三章全通关！")
+      : "送达了。想拿 S："+fmtTime(c.parS)+" 内、星贝 ≥"+c.shellS+"、撞礁 ≤1 次。";
     $("settle").classList.add("show");
     sndWin();
   } else {
@@ -1085,7 +1308,7 @@ function completeTask(){
 var lastT=performance.now(), hudTick=0;
 function frame(now){
   var dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
-  if (coverShown){ S.elapsed=0; S.startAt=now; }
+  if (coverShown){ S.startAt=now-S.elapsed*1000; }
   else if (!S.finished) S.elapsed=(now-S.startAt)/1000;
   /* 输入向量（封面期间冻住移动，只等开始） */
   var ix=coverShown?0:joyVec.x, iy=coverShown?0:joyVec.y;
@@ -1098,11 +1321,15 @@ function frame(now){
   var mag=Math.hypot(ix,iy);
   if (mag>1){ ix/=mag; iy/=mag; mag=1; }
   var running=runTouch||keys["shift"];
-  var speed=(S.mode==="boat"?(running?395:268):(running?325:212))*Math.max(mag,0);
+  var boatRun=S.shellGot>=5?475:350;   /* 5 枚星贝解锁小艇加速 */
+  var speed=(S.mode==="boat"?(running?boatRun:268):(running?325:212))*Math.max(mag,0);
   var tx=mag>0.04?ix/Math.max(mag,0.0001)*speed*(mag<1?1:1):0;
   var ty=mag>0.04?iy/Math.max(mag,0.0001)*speed:0;
   /* 摇杆幅度影响速度（键盘 mag=1 全速） */
-  if (Math.hypot(joyVec.x,joyVec.y)>0.04 && mag<=1){ tx=ix*(S.mode==="boat"?(running?395:268):(running?325:212)); ty=iy*(S.mode==="boat"?(running?395:268):(running?325:212)); }
+  if (Math.hypot(joyVec.x,joyVec.y)>0.04 && mag<=1){ tx=ix*(S.mode==="boat"?(running?boatRun:268):(running?325:212)); ty=iy*(S.mode==="boat"?(running?boatRun:268):(running?325:212)); }
+  if (S.mode==="boat" && S.chapter===1 && !coverShown){
+    var wv=windVec(now); tx+=wv.x; ty+=wv.y;   /* 逆风推船 */
+  }
   var ease=S.mode==="boat"?2.6:11;
   S.vx+=(tx-S.vx)*Math.min(1,ease*dt);
   S.vy+=(ty-S.vy)*Math.min(1,ease*dt);
@@ -1149,7 +1376,8 @@ function frame(now){
   S.shells.forEach(function(sh){
     if (!sh.got && Math.hypot(S.px-sh.x,S.py-sh.y)<42){
       sh.got=true; S.shellGot++; sndShell();
-      toast("收集星贝 "+S.shellGot+" / 10");
+      toast(S.shellGot===5 ? "星贝 5 枚：小艇加速已解锁，疾跑更快！"
+                           : "收集星贝 "+S.shellGot+" / "+S.shells.length);
       refreshStats();
     }
   });
@@ -1181,11 +1409,8 @@ function frame(now){
 var coverShown=true;
 function dismissCover(){
   if (!coverShown) return;
-  coverShown=false;
-  $("cover").classList.add("hide");
-  if (!S.finished) S.startAt=performance.now()-S.elapsed*1000;
   sndBoat();
-  toast("沿橙色路线去邮局柜台，按 E 接信");
+  startChapter(selectedChapter);
 }
 $("startBtn").addEventListener("click",dismissCover);
 $("cover").addEventListener("pointerdown",function(e){ if(e.target.id==="cover") dismissCover(); });
@@ -1194,7 +1419,20 @@ function applyShotPreset(){
   try{ q=new URLSearchParams(location.search); }catch(e){ return; }
   var shot=q.get("shot");
   if (!shot) return;
-  if (shot==="start"){ return; /* 封面 + 邮局/角色/小艇/路线同框 */ }
+  if (shot==="start"){ return; /* 封面 + 章节选择同框 */ }
+  if (shot==="ch2" || shot==="ch3"){
+    var ch=shot==="ch2"?1:2;
+    unlockedChapter=2; selectedChapter=ch;
+    coverShown=false; $("cover").classList.add("hide");
+    resetState(ch);
+    S.stage=1; S.mode="boat";
+    S.bx=955; S.by=shot==="ch2"?1330:1080; S.px=S.bx; S.py=S.by;
+    S.bAngle=shot==="ch2"?2.5:1.35; S.face=1;
+    S.shellGot=6; S.shells.forEach(function(sh,i){ sh.got=i<6; });
+    S.elapsed=shot==="ch2"?95:140; S.startAt=performance.now()-S.elapsed*1000;
+    updateChapterUI();
+    return;
+  }
   coverShown=false; $("cover").classList.add("hide");
   if (shot==="play"){
     /* 乘艇横渡雾海、前往灯塔岛的投递画面 */
@@ -1208,7 +1446,8 @@ function applyShotPreset(){
     S.shellGot=7; S.shells.forEach(function(sh,i){ sh.got=i<7; });
     S.elapsed=222; S.finalTime=222;
     $("gradeStamp").textContent="A"; $("stGrade").textContent="A";
-    $("stTime").textContent=fmtTime(222); $("stShell").textContent="7 / 10";
+    $("stTime").textContent=fmtTime(222); $("stShell").textContent="7 / 14";
+    $("nextBtn").style.display=""; $("nextBtn").textContent="下一章：黄昏风车";
     $("settleText").textContent="雾海的每一封信，都找到了它的岛。";
     $("settle").classList.add("show");
   }
@@ -1216,6 +1455,7 @@ function applyShotPreset(){
 
 /* ================= 启动：先同步画一帧，首屏绝不空白 ================= */
 resize();
+updateChapterUI();
 applyShotPreset();
 refreshTaskCard();
 refreshStats();
