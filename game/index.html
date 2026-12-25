@@ -94,7 +94,7 @@
     width:var(--cw, 100%); height:var(--ch, 100%); border-radius:18px; overflow:hidden;
     z-index:5; display:flex; flex-direction:column;
     align-items:flex-start; justify-content:flex-end; text-align:left; padding:22px 30px 24px;
-    background:linear-gradient(180deg, rgba(4,38,50,.30) 0%, transparent 34%, transparent 52%, rgba(4,34,46,.72) 100%);
+    background:linear-gradient(180deg, rgba(4,38,50,.62) 0%, rgba(4,38,50,.38) 34%, rgba(4,38,50,.42) 52%, rgba(4,34,46,.88) 100%);
     transition:opacity .45s; }
   #cover > * { flex:none; } /* 内容不被压扁：空间不够时从顶部裁掉装饰，按钮完整保留 */
   /* 淡出后彻底移除：visibility 延迟到淡出结束再切，JS 再补 display:none，
@@ -124,6 +124,17 @@
   #newGameBtn.show { display:block; }
   #newGameBtn.confirm { background:linear-gradient(180deg,#e8483f,#c22e24); border-color:#ffb3a3; color:#fff; }
   #newGameBtn:active { transform:scale(.96); }
+  #newGameConfirmRow { display:none; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px;
+    max-width:min(560px,96%); background:rgba(90,18,14,.82); border:1.5px solid rgba(255,179,163,.75);
+    border-radius:20px; padding:10px 14px; }
+  #newGameConfirmRow.show { display:flex; }
+  #newGameConfirmRow span { font-size:15px; font-weight:900; color:#ffe3c2; letter-spacing:.04em; }
+  #newGameConfirmRow button { min-height:48px; padding:0 24px; border-radius:999px; cursor:pointer;
+    font-family:inherit; font-size:16px; font-weight:900; letter-spacing:.1em; }
+  #confirmOverwriteBtn { border:none; color:#fff; background:linear-gradient(180deg,#e8483f,#c22e24);
+    box-shadow:0 10px 24px rgba(194,46,36,.5); }
+  #cancelNewGameBtn { color:#d9f4ea; background:rgba(6,44,54,.78); border:1.5px solid rgba(127,216,196,.65); }
+  #newGameConfirmRow button:active { transform:scale(.96); }
   #saveInfo { display:none; margin:10px 0 0; max-width:min(560px,94%); font-size:12.5px; font-weight:800;
     color:#a9f0d8; background:rgba(6,44,54,.72); border:1px solid rgba(127,227,198,.5);
     border-radius:999px; padding:7px 16px; line-height:1.5; }
@@ -214,6 +225,12 @@
   #eBtn:active { transform: scale(.95); }
   #eBtn.ready { animation: pulse 1s ease-in-out infinite; }
   #eBtn.quest { background: linear-gradient(180deg,#ffd166,#f2a541); color: #5b3a08; }
+  #eBtn.noTarget { animation: noTargetShake .65s ease-in-out; }
+  @keyframes noTargetShake {
+    0%,100% { transform:translateX(0); }
+    15% { transform:translateX(-7px); } 35% { transform:translateX(6px); }
+    55% { transform:translateX(-5px); } 75% { transform:translateX(4px); }
+  }
   @keyframes pulse {
     0%,100% { box-shadow: 0 10px 24px rgba(242,118,27,.45), 0 0 0 0 rgba(255,154,61,.55); }
     50% { box-shadow: 0 10px 24px rgba(242,118,27,.6), 0 0 0 12px rgba(255,154,61,0); }
@@ -433,6 +450,11 @@
       <div class="coverBtns">
         <button id="startBtn" type="button">开始投递</button>
         <button id="newGameBtn" type="button">新游戏</button>
+      </div>
+      <div id="newGameConfirmRow" role="alertdialog" aria-label="确认覆盖存档">
+        <span>覆盖当前存档？</span>
+        <button id="confirmOverwriteBtn" type="button">确认覆盖</button>
+        <button id="cancelNewGameBtn" type="button">取消</button>
       </div>
       <p id="saveInfo"></p>
       <div class="keys">摇杆 / WASD 移动 · E 互动 · Shift 疾跑 · 自动存档，刷新不丢</div>
@@ -755,6 +777,7 @@ var TREES = [], FLOWERS = [], ROCKS = [];
 /* ================= 状态 ================= */
 var S;
 function resetState(){
+  guideToBoat=false; dispDistVal=null;
   S = {
     phase: 0, weights: [1,0,0], cycleT: 40, mode: "walk", roam: false, settled: false,
     hits: 0, reefCd: 0, hull: 100,
@@ -839,6 +862,8 @@ function updateCoverSaveUI(){
   $("newGameBtn").classList.toggle("show", has);
   $("newGameBtn").classList.remove("confirm");
   $("newGameBtn").textContent = "新游戏";
+  $("newGameConfirmRow").classList.remove("show");
+  newGameConfirm = false;
   var info = $("saveInfo");
   info.classList.toggle("show", has);
   if (has) info.textContent = saveInfoText(parsedSave);
@@ -1318,21 +1343,39 @@ function lampGlow(x,y,r){
   g.addColorStop(0,"rgba(255,205,120,"+theme().lamp+")"); g.addColorStop(1,"rgba(255,205,120,0)");
   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
 }
+var placedLabels=[]; /* 本帧已放标签队列，render 开头清空 */
 function labelPill(x,y,text,accent,alpha){
   ctx.font="800 17px 'PingFang SC','Microsoft YaHei',sans-serif";
   var w=ctx.measureText(text).width+26;
-  /* 标签避让：玩家头顶有互动提示时，邻近的次要标签（NPC 名/小艇/集市等）自动弱化，
-     提示本身和 ⚠ 警告不弱化，避免一堆标签叠在一起互相遮挡 */
+  var isPrompt = !!(S.prompt && text===S.prompt.label);
+  var isWarn = text.charAt(0)==="⚠";
+  /* 有互动 prompt 时，与 prompt 同位（矩形重叠）的次要标签直接不画，警告除外 */
+  if (S.prompt && !isPrompt && !isWarn){
+    var pw=ctx.measureText(S.prompt.label).width+26;
+    if (Math.abs(x-S.px) < (w+pw)/2+4 && Math.abs(y-(S.py-120)) < 38) return;
+  }
+  /* 与本帧已放标签重叠则逐级上移 38px，最多 4 级 */
+  var yy=y;
+  for (var level=0; level<=4; level++){
+    yy=y-level*38;
+    var clash=false;
+    for (var i=0;i<placedLabels.length;i++){
+      var pl=placedLabels[i];
+      if (Math.abs(x-pl.x) < (w+pl.w)/2+4 && Math.abs(yy-pl.y) < 36){ clash=true; break; }
+    }
+    if (!clash || level===4) break;
+  }
+  placedLabels.push({x:x,y:yy,w:w});
   var a = (alpha==null ? 1 : alpha);
-  if (S.prompt && text!==S.prompt.label && text.charAt(0)!=="⚠" &&
-      Math.hypot(x-S.px, y-(S.py-120)) < 200) a *= 0.42;
+  if (S.prompt && !isPrompt && !isWarn &&
+      Math.hypot(x-S.px, yy-(S.py-120)) < 200) a *= 0.42;
   ctx.save();
   ctx.globalAlpha = a;
   ctx.shadowColor="rgba(0,0,0,.3)"; ctx.shadowBlur=8; ctx.shadowOffsetY=3;
-  rr(x-w/2,y-16,w,32,16, accent?"rgba(242,118,27,.95)":"rgba(6,44,54,.85)");
+  rr(x-w/2,yy-16,w,32,16, accent?"rgba(242,118,27,.95)":"rgba(6,44,54,.85)");
   ctx.shadowBlur=0; ctx.shadowOffsetY=0;
   ctx.fillStyle="#fff"; ctx.textAlign="center"; ctx.textBaseline="middle";
-  ctx.fillText(text,x,y+1);
+  ctx.fillText(text,x,yy+1);
   ctx.restore();
 }
 function drawEnvelope(x,y,s,rot){
@@ -1684,17 +1727,31 @@ function drawCourier(x,y,t,inBoat){
 
 /* ================= 箭头指引与目标标记（无指引线） ================= */
 /* 下一指引目标：步行跨岛时先指小艇，否则直指选定信件收信人 */
+var guideToBoat=false; /* 指引滞回：跨岛先指小艇，避免阈值边界来回跳 */
+var dispDistVal=null, dispFrame=-1, frameSeq=0;
+function displayDist(target){
+  /* 显示距离平滑：同一帧只推进一次，箭头与顶栏共用同一数值 */
+  if (!target) return null;
+  var raw=Math.hypot(target.x-S.px,target.y-S.py)/10;
+  if (dispDistVal==null){ dispDistVal=raw; dispFrame=frameSeq; return dispDistVal; }
+  if (dispFrame!==frameSeq){
+    dispFrame=frameSeq;
+    dispDistVal+=(raw-dispDistVal)*Math.min(1,frameDt*7);
+  }
+  return dispDistVal;
+}
 function nextTarget(){
   var t=currentTarget(); if(!t) return null;
-  if (S.mode==="walk"){
-    var pi=nearestIsland(S.px,S.py), ti=nearestIsland(t.x,t.y);
-    /* 雾桥西/东屿步行相连，不必绕去小艇 */
-    var bridgePair=(ISLANDS[pi].name.indexOf("雾桥")===0 && ISLANDS[ti].name.indexOf("雾桥")===0);
-    var onBridge=(S.px>=BRIDGE.x1&&S.px<=BRIDGE.x2&&Math.abs(S.py-BRIDGE.y)<=BRIDGE.half+40);
-    if (!bridgePair && !onBridge && pi!==ti && Math.hypot(S.px-t.x,S.py-t.y)>260){
-      return {x:S.bx,y:S.by,kind:"小艇"};
-    }
-  }
+  if (S.mode!=="walk"){ guideToBoat=false; return t; }
+  var pi=nearestIsland(S.px,S.py), ti=nearestIsland(t.x,t.y);
+  /* 雾桥西/东屿步行相连，不必绕去小艇 */
+  var bridgePair=(ISLANDS[pi].name.indexOf("雾桥")===0 && ISLANDS[ti].name.indexOf("雾桥")===0);
+  var onBridge=(S.px>=BRIDGE.x1&&S.px<=BRIDGE.x2&&Math.abs(S.py-BRIDGE.y)<=BRIDGE.half+40);
+  if (bridgePair || onBridge || pi===ti){ guideToBoat=false; return t; }
+  var dFinal=Math.hypot(S.px-t.x,S.py-t.y);
+  if (guideToBoat){ if (dFinal<210) guideToBoat=false; }
+  else if (dFinal>360) guideToBoat=true;
+  if (guideToBoat) return {x:S.bx,y:S.by,kind:"小艇",id:"boat"};
   return t;
 }
 function markerAt(x,y,t,main,color){
@@ -1751,7 +1808,7 @@ function drawGuideArrow(t){
   ctx.strokeStyle="#fff"; ctx.lineWidth=6.5; ctx.lineJoin="round"; ctx.stroke();
   ctx.restore();
   /* 距离数字牌 */
-  var label=target.kind+" "+Math.round(distW/10)+" 米";
+  var label=target.kind+" "+Math.round(displayDist(target))+" 米";
   ctx.save();
   ctx.font="800 25px 'PingFang SC','Microsoft YaHei',sans-serif";
   ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -2320,6 +2377,7 @@ function drawSky(t){
 
 /* ================= 主渲染 ================= */
 function render(t){
+  placedLabels.length=0;
   theme(); /* 更新昼夜权重/主题缓存 */
   view.camX=Math.min(Math.max(S.px-view.w/2,0),Math.max(0,WORLD.w-view.w));
   view.camY=Math.min(Math.max(S.py-view.h/2,0),Math.max(0,WORLD.h-view.h));
@@ -2371,9 +2429,9 @@ function render(t){
     drawEnvelope(S.dropped.x,S.dropped.y+db,1.3,Math.sin(t*0.004)*.15);
     labelPill(S.dropped.x,S.dropped.y-42,"被抢的信",true);
   }
-  /* 礁石碰撞：推开 + 大减速 + 伤船体 */
-  if (S.reefCd>0) S.reefCd-=frameDt;
-  if (S.mode==="boat"){
+  /* 礁石碰撞：推开 + 大减速 + 伤船体（封面暂停时不结算） */
+  if (!coverShown && S.reefCd>0) S.reefCd-=frameDt;
+  if (!coverShown && S.mode==="boat"){
     for (var ri=0;ri<REEFS.length;ri++){
       var rf=REEFS[ri], rd=Math.hypot(S.bx-rf.x,S.by-rf.y);
       if (rd<rf.r+24 && rd>0.01){
@@ -2456,7 +2514,7 @@ function render(t){
   }
   drawFx(t);
   drawMist(t);
-  drawTargetMarker(t);
+  if (!coverShown) drawTargetMarker(t);
   ISLANDS.forEach(function(isl){
     if (!isl.name || !inView(isl.x,isl.y,220)) return;
     ctx.font="800 19px 'PingFang SC','Microsoft YaHei',sans-serif";
@@ -2470,11 +2528,13 @@ function render(t){
     ctx.fillStyle="rgba(255,255,255,.94)"; ctx.fillText(isl.name,isl.x,ly);
     ctx.restore();
   });
-  if (S.prompt) labelPill(S.px,S.py-120,S.prompt.label,true); /* 上移避开 NPC 名字层 */
+  if (!coverShown && S.prompt) labelPill(S.px,S.py-120,S.prompt.label,true); /* 上移避开 NPC 名字层 */
   ctx.restore();
   drawSky(t);        /* 昼夜天幕：太阳月亮移动、黄昏云霞、夜晚星空 */
-  drawGuideArrow(t); /* 头顶箭头+距离 */
-  drawEdgeArrow(t);  /* 目标出屏贴边箭头 */
+  if (!coverShown){
+    drawGuideArrow(t); /* 头顶箭头+距离 */
+    drawEdgeArrow(t);  /* 目标出屏贴边箭头 */
+  }
   drawMinimap(t);
 }
 function drawMinimap(t){
@@ -2578,6 +2638,11 @@ window.addEventListener("keydown",function(e){
     e.preventDefault();
     if (coverShown) toast("先开始或继续游戏，再存档");
     else saveGame(true);
+    return;
+  }
+  if (coverShown && newGameConfirm && (k==="enter" || k==="escape")){
+    e.preventDefault();
+    if (k==="enter") doNewGame(); else cancelNewGameConfirm();
     return;
   }
   if (["arrowup","arrowdown","arrowleft","arrowright"," "].indexOf(k)>=0) e.preventDefault();
@@ -2855,7 +2920,19 @@ function interact(){
   if (panelOpen){ closePanel(); return; }
   var p=computePrompt();
   if (!p){
-    toast(S.mode==="boat"?"靠岸后按 E 下艇；中立区商船可海上交易":"跟随橙色箭头，靠近 NPC/建筑按 E 互动");
+    var eb=$("eBtn");
+    eb.classList.remove("noTarget"); void eb.offsetWidth; eb.classList.add("noTarget");
+    setTimeout(function(){ eb.classList.remove("noTarget"); }, 650);
+    beep(196,.18,"sine",.09);
+    try{ if (navigator.vibrate) navigator.vibrate(25); }catch(e){}
+    if (S.mode==="boat"){
+      var md=Math.round(Math.hypot(MERCHANT_SHIP.x-S.px,MERCHANT_SHIP.y-S.py)/10);
+      toast("附近没有可互动的 · 靠岸靠近陆地再按 E 下艇，或去中立区商船（约 "+md+" 米）按 E 交易");
+    } else {
+      var nt=nextTarget();
+      if (nt) toast("附近没有可互动的 · 跟随橙色箭头去"+nt.kind+"（约 "+Math.round(displayDist(nt))+" 米），靠近再按 E");
+      else toast("附近没有可互动的 · 跟随橙色箭头，靠近 NPC/建筑再按 E");
+    }
     return;
   }
   var n, d;
@@ -3131,7 +3208,8 @@ function updateHazards(dt,now){
   }
 }
 function frame(now){
-  var dt=Math.min(0.05,(now-lastT)/1000); lastT=now; frameDt=dt;
+  var dt=Math.min(0.05,(now-lastT)/1000); lastT=now; frameDt=dt; frameSeq++;
+  if (coverShown){ S.vx=0; S.vy=0; S.prompt=null; }
   if (coverShown){ S.startAt=now-S.elapsed*1000; }
   else {
     if (!S.settled) S.elapsed=(now-S.startAt)/1000;
@@ -3143,7 +3221,7 @@ function frame(now){
     if (pl.stage===1){ pl.t+=dt; if (pl.t>=90){ pl.stage=2; toast("农场作物成熟了，去收获吧"); } }
   });
   updateNPCs(coverShown?0:dt);
-  updateHazards(dt,now);
+  if (!coverShown) updateHazards(dt,now); /* 封面时世界完全暂停 */
   var frozen=coverShown||panelOpen;
   var ix=frozen?0:joyVec.x, iy=frozen?0:joyVec.y;
   if (!frozen){
@@ -3159,13 +3237,16 @@ function frame(now){
   var boatBase=(300+S.sailLv*36+(S.shellGot>=5?30:0))*hullF;
   var boatRun=(425+S.sailLv*48+(S.shellGot>=5?40:0))*hullF;
   var maxSpd=S.mode==="boat"?(running?boatRun:boatBase):(running?355:235);
+  var hasInput=mag>0.05;
   var tx=ix*maxSpd, ty=iy*maxSpd;
-  if (S.mode==="boat" && !frozen){
-    var wv=windVec(now); tx+=wv.x; ty+=wv.y; /* 黄昏逆风推船 */
+  if (S.mode==="boat" && !frozen && hasInput){
+    var wv=windVec(now); tx+=wv.x; ty+=wv.y; /* 黄昏逆风只在航行时推船，停船不漂 */
   }
-  var ease=S.mode==="boat"?2.6:11;
+  if (S.mode==="boat" && !hasInput){ tx=0; ty=0; } /* 无输入锚定 */
+  var ease=S.mode==="boat"?(hasInput?2.6:5.2):11;
   S.vx+=(tx-S.vx)*Math.min(1,ease*dt);
   S.vy+=(ty-S.vy)*Math.min(1,ease*dt);
+  if (S.mode==="boat" && !hasInput && Math.hypot(S.vx,S.vy)<14){ S.vx=0; S.vy=0; }
   var spd=Math.hypot(S.vx,S.vy);
   S.moving=spd>18;
   if (S.moving){
@@ -3184,7 +3265,11 @@ function frame(now){
       if (isLand(nx,ny)){ S.px=nx; S.py=ny; return true; }
       return false;
     }
-    if (landNorm(nx,ny)>0.90){ S.bx=nx; S.by=ny; S.px=nx; S.py=ny; return true; }
+    var nn=landNorm(nx,ny);
+    if (nn>1.0){ S.bx=nx; S.by=ny; S.px=nx; S.py=ny; return true; }
+    /* 旧存档船已在浅滩（norm<=1.0）：只允许往更深水开，不困死 */
+    var on=landNorm(S.bx,S.by);
+    if (on<=1.0 && nn>on+0.001){ S.bx=nx; S.by=ny; S.px=nx; S.py=ny; return true; }
     return false;
   }
   if (!tryMove(S.px+S.vx*dt,S.py+S.vy*dt)){
@@ -3200,10 +3285,10 @@ function frame(now){
   if (S.mode==="boat"&&spd>50&&Math.random()<0.55){
     S.wake.push({x:S.bx-Math.cos(S.bAngle)*44,y:S.by-Math.sin(S.bAngle)*44+8,r:10,a:.65});
   }
-  S.wake=S.wake.filter(function(w){ w.r+=dt*46; w.a-=dt*.75; return w.a>0; });
+  if (!coverShown) S.wake=S.wake.filter(function(w){ w.r+=dt*46; w.a-=dt*.75; return w.a>0; });
   /* 星贝收集（背包越大吸附越远） */
   var magnet=44+S.bagLv*16;
-  S.shells.forEach(function(sh){
+  if (!coverShown) S.shells.forEach(function(sh){
     if (!sh.got && Math.hypot(S.px-sh.x,S.py-sh.y)<magnet){
       sh.got=true; S.shellGot++; S.coins++; sndShell();
       var qMsg=null;
@@ -3216,7 +3301,7 @@ function frame(now){
       refreshStats();
     }
   });
-  S.prompt=computePrompt();
+  S.prompt=coverShown?null:computePrompt();
   var eBtn=$("eBtn");
   var eLabel=S.prompt?(S.prompt.btn||S.prompt.label):"E 互动";
   if (eBtn.textContent!==eLabel) eBtn.textContent=eLabel;
@@ -3225,12 +3310,13 @@ function frame(now){
     (S.prompt.kind==="questAccept"||S.prompt.kind==="questDeliver"||S.prompt.kind==="questReturn"));
   if (now-hudTick>240){
     hudTick=now; refreshStats();
-    var t=currentTarget();
+    var t=nextTarget(); /* 与箭头同一目标（含小艇中间目标），不再各指各的 */
     if (!t){ $("distChip").textContent="—"; }
     else {
       var dirs=["→","↘","↓","↙","←","↖","↑","↗"];
       var di=Math.round(Math.atan2(t.y-S.py,t.x-S.px)/(Math.PI/4));
-      $("distChip").textContent=dirs[((di%8)+8)%8]+" "+Math.round(Math.hypot(S.px-t.x,S.py-t.y)/10)+" 米";
+      var kind=t.kind.length>8?t.kind.slice(0,8)+"…":t.kind;
+      $("distChip").textContent=kind+" "+dirs[((di%8)+8)%8]+" "+Math.round(displayDist(t))+" 米";
     }
   }
   if (saveArmed && !coverShown && now-lastAutoSave>5000){
@@ -3245,6 +3331,8 @@ function frame(now){
 var coverShown=true;
 function dismissCover(msg){
   if (!coverShown) return;
+  clearTimeout(newGameTimer); newGameConfirm=false;
+  $("newGameConfirmRow").classList.remove("show");
   coverShown=false; hideCover(); /* 封面彻底移除 + 强制校正画布（继续/新游戏/开始共用） */
   S.startAt=performance.now()-S.elapsed*1000;
   saveArmed=true; lastAutoSave=performance.now();
@@ -3262,27 +3350,40 @@ $("startBtn").addEventListener("click",function(){
   }
 });
 var newGameConfirm=false, newGameTimer=null;
-$("newGameBtn").addEventListener("click",function(e){
-  e.stopPropagation();
-  if (!newGameConfirm){
-    newGameConfirm=true;
-    this.classList.add("confirm");
-    this.textContent="确认覆盖存档？";
-    toast("新游戏会覆盖当前存档，再点一次确认");
-    clearTimeout(newGameTimer);
-    var btn=this;
-    newGameTimer=setTimeout(function(){
-      newGameConfirm=false; btn.classList.remove("confirm"); btn.textContent="新游戏";
-    }, 3500);
-    return;
-  }
+function cancelNewGameConfirm(){
   clearTimeout(newGameTimer); newGameConfirm=false;
+  var btn=$("newGameBtn");
+  btn.classList.remove("confirm"); btn.textContent="新游戏";
+  $("newGameConfirmRow").classList.remove("show");
+}
+function doNewGame(){
+  if (!coverShown) return;
+  cancelNewGameConfirm();
   var keepSound=soundOn;
   clearSave();
   resetState(); soundOn=keepSound; themeCache.key=-1; theme();
   refreshTaskCard(); refreshStats(); updateCoverSaveUI();
   dismissCover("新游戏开始：去邮局接 5 封信，顺序你说了算");
   saveGame(false);
+}
+$("newGameBtn").addEventListener("click",function(e){
+  e.stopPropagation();
+  if (!newGameConfirm){
+    newGameConfirm=true;
+    this.classList.add("confirm");
+    $("newGameConfirmRow").classList.add("show");
+    toast("新游戏会覆盖当前存档，点「确认覆盖」或「取消」");
+    clearTimeout(newGameTimer);
+    newGameTimer=setTimeout(cancelNewGameConfirm, 15000); /* 超时自动取消，不卡死 */
+    return;
+  }
+  doNewGame(); /* 再点新游戏本身也确认 */
+});
+$("confirmOverwriteBtn").addEventListener("click",function(e){
+  e.stopPropagation(); doNewGame();
+});
+$("cancelNewGameBtn").addEventListener("click",function(e){
+  e.stopPropagation(); cancelNewGameConfirm();
 });
 $("cover").addEventListener("pointerdown",function(e){ if(e.target.id==="cover") dismissCover(); });
 function applyShotPreset(){
@@ -3332,7 +3433,7 @@ initSave();
 applyShotPreset();
 refreshTaskCard();
 refreshStats();
-S.prompt=computePrompt();
+S.prompt=coverShown?null:computePrompt();
 render(performance.now());
 requestAnimationFrame(frame);
 </script>
